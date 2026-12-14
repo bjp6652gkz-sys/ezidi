@@ -76,14 +76,17 @@ body.hl .stage+.box{grid-column:2;grid-row:3}
 body.hl .big{width:100px;height:100px;font-size:36px;margin:0 auto 6px}
 body.hl .recent .ball{width:34px;height:34px;font-size:13px}
 body.hl .tk div{font-size:clamp(11px,1.8vw,16px)}
+body.ns .menuBtn.l,body.ns #setsBtn,body.ns #modeLbl,body.ns #totalLbl,body.ns #modeBox{display:none!important}
+.home{position:fixed;inset:0;background:var(--bg);z-index:20;display:none;align-items:center;justify-content:center;padding:20px}
+.home.show{display:flex}
+.home .in{width:100%;max-width:420px;text-align:center}
+.home button{width:100%;margin-top:14px;padding:20px;font-size:20px}
 </style>
 </head>
 <body>
 <button class="menuBtn" onclick="openMenu(true)" aria-label="القائمة">☰</button>
 <button class="menuBtn l" onclick="openSets(true)" aria-label="السيتات">🎟️<span class="bd" id="bd">0</span></button>
 <h1>🎉 لعبة الدمبلة 🎉</h1>
-
-
 
 <div class="box stage">
   <div class="lbl" id="modeLbl"></div>
@@ -94,13 +97,19 @@ body.hl .tk div{font-size:clamp(11px,1.8vw,16px)}
   <div class="row" style="justify-content:center">
     <button id="drawBtn" onclick="draw()">🎱 سحب رقم</button>
     <button class="sec" id="autoBtn" onclick="toggleAuto()">▶ سحب تلقائي</button>
-    <button class="sec" onclick="openSets(true)">🎟️ السيتات</button>
+    <button class="sec" id="setsBtn" onclick="openSets(true)">🎟️ السيتات</button>
   </div>
   <div id="msgs"></div>
 </div>
 
 <div class="box"><div class="board" id="board"></div></div>
 
+<div class="home show" id="home"><div class="in">
+  <h1 style="padding:0">🎉 لعبة الدمبلة 🎉</h1>
+  <div class="hint">اختر نوع اللعبة</div>
+  <button onclick="chooseMode(false)">🎟️ مع سيتات</button>
+  <button class="sec" onclick="chooseMode(true)">🎱 بدون سيتات (اللوحة فقط)</button>
+</div></div>
 <div class="scrim" id="scrim" onclick="openMenu(false);openSets(false)"></div>
 <div class="drawer left" id="setsDrawer">
   <h3>🎟️ السيتات</h3>
@@ -121,14 +130,15 @@ body.hl .tk div{font-size:clamp(11px,1.8vw,16px)}
 <div class="drawer" id="drawer">
   <h3>⚙️ القائمة</h3>
   <div id="setBox">
-    <div class="sec-t">نوع اللعبة</div>
-    <div class="seg"><button id="m_row" onclick="setMode('row')">🥇 سطر واحد</button><button id="m_full" class="on" onclick="setMode('full')">🏆 سيت كامل</button></div>
+    <div id="modeBox"><div class="sec-t">نوع اللعبة</div>
+    <div class="seg"><button id="m_row" onclick="setMode('row')">🥇 سطر واحد</button><button id="m_full" class="on" onclick="setMode('full')">🏆 سيت كامل</button></div></div>
     <div class="sec-t">⏱ وقت السحب (ثانية)</div>
     <input id="secs" type="number" inputmode="numeric" min="2" max="120" value="7" style="width:100%" onchange="setSecs(this.value)">
     <div class="row" style="margin-top:8px"><button class="sec" onclick="setSecs(3)">٣</button><button class="sec" onclick="setSecs(5)">٥</button><button class="sec" onclick="setSecs(7)">٧</button><button class="sec" onclick="setSecs(10)">١٠</button><button class="sec" onclick="setSecs(15)">١٥</button><button class="sec" onclick="setSecs(30)">٣٠</button></div>
   </div>
   <button class="sec full" id="sndBtn" onclick="toggleSnd()">🔊 الصوت</button>
   <button class="full" onclick="resetGame()">↻ لعبة جديدة</button>
+  <button class="sec full" onclick="goHome()">🏠 الصفحة الرئيسية</button>
   <button class="sec full" onclick="openMenu(false)">إغلاق</button>
 </div>
 
@@ -142,7 +152,7 @@ body.hl .tk div{font-size:clamp(11px,1.8vw,16px)}
 </div></div>
 
 <script>
-var sets=[],drawn=[],serial=0,rowDone=false,finished=false,timer=null,mode='full',snd=true,secs=7,cd=7,price=0;
+var sets=[],drawn=[],serial=0,rowDone=false,finished=false,timer=null,mode='full',snd=true,secs=7,cd=7,price=0,noSets=false;
 var HUES=[0,28,48,130,172,210,240,275,320];
 var PAL=[['#7c3aed','#ec4899'],['#0ea5e9','#22c55e'],['#f97316','#ef4444'],['#14b8a6','#3b82f6'],['#eab308','#f97316'],['#d946ef','#6366f1']];
 function hue(n){return HUES[Math.min(8,Math.floor(n/10))]}
@@ -187,9 +197,16 @@ function left(s){var c=0;s.rows.forEach(function(r){r.forEach(function(n){if(dra
 function won(s){return mode==='row'?s.rows.some(isRowFull):left(s)===0}
 function say(t){var d=document.createElement('div');d.className='msg';d.textContent=t;var m=document.getElementById('msgs');m.insertBefore(d,m.firstChild)}
 
+function chooseMode(ns){
+  noSets=ns;document.body.classList.toggle('ns',ns);
+  document.getElementById('home').classList.remove('show');
+  document.getElementById('cnt').textContent=ns?'اضغط سحب رقم للبدء':'أضف السيتات من 🎟️ ثم ابدأ السحب';
+  render();
+}
+function goHome(){resetGame();document.getElementById('home').classList.add('show')}
 function draw(){
   if(finished)return;
-  if(!sets.length){say('أضف سيتاً واحداً على الأقل أولاً');stopAuto();return}
+  if(!noSets&&!sets.length){say('أضف سيتاً واحداً على الأقل أولاً');stopAuto();return}
   if(drawn.length>=90){stopAuto();return}
   var n;do{n=1+rnd(90)}while(drawn.indexOf(n)>-1);
   drawn.push(n);
@@ -203,6 +220,7 @@ function draw(){
 }
 
 function check(){
+  if(noSets){if(drawn.length>=90){stopAuto();document.getElementById('drawBtn').disabled=true;document.getElementById('cnt').textContent='انتهت كل الأرقام ٩٠'}return}
   var winners=sets.filter(won);
   if(winners.length){
     finished=true;stopAuto();
@@ -265,7 +283,7 @@ function tick(){
 function toggleAuto(){
   if(timer){stopAuto();return}
   if(finished)return;
-  if(!sets.length){say('أضف سيتاً واحداً على الأقل أولاً');return}
+  if(!noSets&&!sets.length){say('أضف سيتاً واحداً على الأقل أولاً');return}
   draw();timer=setInterval(tick,1000);
   document.getElementById('autoBtn').textContent='⏸ إيقاف';
 }
@@ -278,7 +296,7 @@ function resetGame(){
   stopAuto();drawn=[];rowDone=false;finished=false;
   sets=[];serial=0;
   var c=document.getElementById('cur');c.className='ball big empty';c.innerHTML='<i>–</i>';
-  document.getElementById('cnt').textContent='أضف السيتات من 🎟️ ثم ابدأ السحب';
+  document.getElementById('cnt').textContent=noSets?'اضغط سحب رقم للبدء':'أضف السيتات من 🎟️ ثم ابدأ السحب';
   document.getElementById('msgs').innerHTML='';
   document.getElementById('drawBtn').disabled=false;
   document.getElementById('over').classList.remove('show');
