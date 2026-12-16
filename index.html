@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>لعبة الدمبلة</title>
+<meta name="claude:search" content="لعبة الدمبلة (تومبولا) بالعربي: سحب أرقام من 1 إلى 90 مع سيتات للاعبين، لوحة أرقام، اسم المكان، خلفيات متعددة، وسجل جولات يحفظ اللعبة ويكمل من حيث توقفت. تشبه لعبة البنغو.">
 <style>
 :root{--bg:#fff7e8;--card:#ffffff;--ink:#2a1f3d;--mut:#8a7da0;--line:#eadfcf;--cell:#f4ecdd;--p1:#7c3aed;--p2:#ec4899;--acc:#f97316;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -76,11 +77,25 @@ body.hl .stage+.box{grid-column:2;grid-row:3}
 body.hl .big{width:100px;height:100px;font-size:36px;margin:0 auto 6px}
 body.hl .recent .ball{width:34px;height:34px;font-size:13px}
 body.hl .tk div{font-size:clamp(11px,1.8vw,16px)}
+body[data-dk] .stage .lbl:not(#totalLbl){color:#fde68a}
 body.ns .menuBtn.l,body.ns #setsBtn,body.ns #modeLbl,body.ns #totalLbl,body.ns #modeBox{display:none!important}
 .home{position:fixed;inset:0;background:var(--bg);z-index:20;display:none;align-items:center;justify-content:center;padding:20px}
 .home.show{display:flex}
 .home .in{width:100%;max-width:420px;text-align:center}
 .home button{width:100%;margin-top:14px;padding:20px;font-size:20px}
+.venue{display:none;margin:4px 0 2px;text-align:center;font-weight:800;font-size:clamp(18px,5vw,26px);padding:10px 12px;border-radius:14px;background:linear-gradient(90deg,rgba(124,58,237,.18),rgba(236,72,153,.18));color:var(--ink);letter-spacing:.3px}
+.venue.show{display:block}
+.themes{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.themes button{aspect-ratio:1;padding:0;border-radius:14px;border:3px solid transparent;box-shadow:0 2px 6px rgba(0,0,0,.25);font-size:20px;position:relative;overflow:hidden;background-clip:padding-box}
+.themes button.on{border-color:#facc15;box-shadow:0 0 0 2px var(--p1)}
+.themes button span{position:absolute;bottom:0;left:0;right:0;font-size:10px;line-height:1.5;background:rgba(0,0,0,.45);color:#fff;font-weight:600}
+.stage,#boardBox{transition:background .3s}
+.rd{border:2px solid var(--line);border-radius:14px;padding:10px;margin-bottom:10px;background:var(--bg)}
+.rd.cur{border-color:var(--p1)}
+.rd b{display:block}.rd small{color:var(--mut)}
+.rd .acts{display:flex;gap:6px;margin-top:8px}.rd .acts button{flex:1;padding:8px;font-size:14px}.rd .acts button.x{flex:0 0 auto}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px;direction:ltr}
+.chips span{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#2a1f3d;background:radial-gradient(circle at 32% 26%,hsl(var(--h) 95% 78%),hsl(var(--h) 85% 52%) 60%,hsl(var(--h) 85% 36%))}
 </style>
 </head>
 <body>
@@ -99,10 +114,11 @@ body.ns .menuBtn.l,body.ns #setsBtn,body.ns #modeLbl,body.ns #totalLbl,body.ns #
     <button class="sec" id="autoBtn" onclick="toggleAuto()">▶ سحب تلقائي</button>
     <button class="sec" id="setsBtn" onclick="openSets(true)">🎟️ السيتات</button>
   </div>
+  <div class="venue" style="margin-top:12px" id="venue"></div>
   <div id="msgs"></div>
 </div>
 
-<div class="box"><div class="board" id="board"></div></div>
+<div class="box" id="boardBox"><div class="board" id="board"></div></div>
 
 <div class="home show" id="home"><div class="in">
   <h1 style="padding:0">🎉 لعبة الدمبلة 🎉</h1>
@@ -110,7 +126,7 @@ body.ns .menuBtn.l,body.ns #setsBtn,body.ns #modeLbl,body.ns #totalLbl,body.ns #
   <button onclick="chooseMode(false)">🎟️ مع سيتات</button>
   <button class="sec" onclick="chooseMode(true)">🎱 بدون سيتات (اللوحة فقط)</button>
 </div></div>
-<div class="scrim" id="scrim" onclick="openMenu(false);openSets(false)"></div>
+<div class="scrim" id="scrim" onclick="openMenu(false);openSets(false);openHist(false)"></div>
 <div class="drawer left" id="setsDrawer">
   <h3>🎟️ السيتات</h3>
   <div id="addBox">
@@ -129,6 +145,8 @@ body.ns .menuBtn.l,body.ns #setsBtn,body.ns #modeLbl,body.ns #totalLbl,body.ns #
 </div>
 <div class="drawer" id="drawer">
   <h3>⚙️ القائمة</h3>
+  <button class="full" style="margin:0 0 6px" onclick="openHist(true)">📜 الجولات السابقة</button>
+  <div class="hint" id="saveSt" style="margin:0 0 8px"></div>
   <div id="setBox">
     <div id="modeBox"><div class="sec-t">نوع اللعبة</div>
     <div class="seg"><button id="m_row" onclick="setMode('row')">🥇 سطر واحد</button><button id="m_full" class="on" onclick="setMode('full')">🏆 سيت كامل</button></div></div>
@@ -136,10 +154,28 @@ body.ns .menuBtn.l,body.ns #setsBtn,body.ns #modeLbl,body.ns #totalLbl,body.ns #
     <input id="secs" type="number" inputmode="numeric" min="2" max="120" value="7" style="width:100%" onchange="setSecs(this.value)">
     <div class="row" style="margin-top:8px"><button class="sec" onclick="setSecs(3)">٣</button><button class="sec" onclick="setSecs(5)">٥</button><button class="sec" onclick="setSecs(7)">٧</button><button class="sec" onclick="setSecs(10)">١٠</button><button class="sec" onclick="setSecs(15)">١٥</button><button class="sec" onclick="setSecs(30)">٣٠</button></div>
   </div>
+  <div class="sec-t">🏪 اسم المكان (يظهر تحت أزرار السحب)</div>
+  <input id="venueIn" placeholder="مثال: كافيتيريا النخيل" maxlength="40" style="width:100%" oninput="setVenue(this.value)">
+  <div class="sec-t">🎨 خلفية اللوحات</div>
+  <div class="themes" id="themes"></div>
+  <input type="file" id="bgFile" accept="image/*" style="display:none" onchange="addCustomBg(this.files[0]);this.value=''">
+  <div class="hint">📷 اختر صورة من جوالك (مثل تصميم نزّلته من كانفا) لتصير خلفية</div>
+  <div class="sec-t">💾 نسخة احتياطية (للملف المفتوح من الجهاز)</div>
+  <div class="row"><button class="sec" style="flex:1" onclick="bkExport()">⬇️ حفظ في ملف</button><button class="sec" style="flex:1" onclick="document.getElementById('bkFile').click()">⬆️ استرجاع</button></div>
+  <input type="file" id="bkFile" accept=".json,.txt,application/json" style="display:none" onchange="bkImport(this.files[0]);this.value=''">
   <button class="sec full" id="sndBtn" onclick="toggleSnd()">🔊 الصوت</button>
   <button class="full" onclick="resetGame()">↻ لعبة جديدة</button>
   <button class="sec full" onclick="goHome()">🏠 الصفحة الرئيسية</button>
   <button class="sec full" onclick="openMenu(false)">إغلاق</button>
+</div>
+
+<div class="over" id="ask" style="z-index:30"><div class="in"><p id="askT" style="font-size:19px;line-height:1.6"></p><div class="row" style="justify-content:center"><button id="askY">نعم</button><button class="sec" onclick="closeAsk()">إلغاء</button></div></div></div>
+<div class="drawer" id="histDrawer">
+  <h3>📜 الجولات السابقة</h3>
+  <div class="hint">كل جولة تنحفظ تلقائياً. افتحها وكمّل السحب منها.</div>
+  <div id="histList"></div>
+  <button class="sec full" onclick="clearRounds()">🗑 مسح السجل</button>
+  <button class="sec full" onclick="openHist(false)">إغلاق</button>
 </div>
 
 <div class="over" id="over"><div class="in">
@@ -148,7 +184,7 @@ body.ns .menuBtn.l,body.ns #setsBtn,body.ns #modeLbl,body.ns #totalLbl,body.ns #
   <p id="wn"></p>
   <div class="hint" id="prize" style="font-size:20px;font-weight:700;color:var(--acc)"></div>
   <div id="confirmBox" style="margin:10px 0;text-align:right"></div>
-  <div class="row" style="justify-content:center"><button id="confBtn" onclick="showConfirm()">✅ تأكيد</button><button class="sec" onclick="document.getElementById('over').classList.remove('show')">إغلاق</button></div>
+  <div class="row" style="justify-content:center"><button id="confBtn" onclick="showConfirm()">✅ تأكيد</button><button class="sec" onclick="continueGame()">▶ كمّل السحب</button><button class="sec" onclick="document.getElementById('over').classList.remove('show')">إغلاق</button></div>
 </div></div>
 
 <script>
@@ -161,11 +197,11 @@ function shuffle(a){for(var i=a.length-1;i>0;i--){var j=rnd(i+1),t=a[i];a[i]=a[j
 function rd(x){return Math.round(x*100)/100}
 function total(){return rd(price*sets.length)}
 
-function openMenu(o){document.getElementById('drawer').classList.toggle('open',o);if(o)document.getElementById('setsDrawer').classList.remove('open');document.getElementById('scrim').classList.toggle('show',o)}
-function openSets(o){document.getElementById('setsDrawer').classList.toggle('open',o);if(o)document.getElementById('drawer').classList.remove('open');document.getElementById('scrim').classList.toggle('show',o)}
-function setMode(m){if(drawn.length)return;mode=m;render()}
-function setPrice(v){v=parseFloat(v);price=isNaN(v)||v<0?0:v;render()}
-function setSecs(v){v=parseInt(v,10);if(isNaN(v))v=7;v=Math.max(2,Math.min(120,v));secs=v;cd=v;document.getElementById('secs').value=v}
+function openMenu(o){document.getElementById('drawer').classList.toggle('open',o);if(o){document.getElementById('setsDrawer').classList.remove('open');document.getElementById('histDrawer').classList.remove('open')}document.getElementById('scrim').classList.toggle('show',o)}
+function openSets(o){document.getElementById('setsDrawer').classList.toggle('open',o);if(o){document.getElementById('drawer').classList.remove('open');document.getElementById('histDrawer').classList.remove('open')}document.getElementById('scrim').classList.toggle('show',o)}
+function setMode(m){if(drawn.length)return;mode=m;render();saveGame()}
+function setPrice(v){v=parseFloat(v);price=isNaN(v)||v<0?0:v;render();saveGame()}
+function setSecs(v){v=parseInt(v,10);if(isNaN(v))v=7;v=Math.max(2,Math.min(120,v));secs=v;cd=v;document.getElementById('secs').value=v;saveGame()}
 function speak(t){
   if(!snd||!window.speechSynthesis)return;
   try{speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(t);u.lang='ar-SA';u.rate=.85;speechSynthesis.speak(u)}catch(e){}
@@ -187,10 +223,10 @@ function addSet(){
   serial++;
   sets.push({id:serial,name:name,pal:PAL[(serial-1)%PAL.length],rows:genTicket()});
   el.value='';render();
-  document.getElementById('addHint').textContent='✅ تمت إضافة سيت #'+serial+' — '+name;
+  document.getElementById('addHint').textContent='✅ تمت إضافة سيت #'+serial+' — '+name;saveGame();
 }
 document.getElementById('nm').addEventListener('keydown',function(e){if(e.key==='Enter')addSet()});
-function delSet(id){if(drawn.length)return;sets=sets.filter(function(s){return s.id!==id});sets.forEach(function(s,i){s.id=i+1;s.pal=PAL[i%PAL.length]});serial=sets.length;render()}
+function delSet(id){if(drawn.length)return;sets=sets.filter(function(s){return s.id!==id});sets.forEach(function(s,i){s.id=i+1;s.pal=PAL[i%PAL.length]});serial=sets.length;render();saveGame()}
 
 function isRowFull(row){return row.every(function(n){return drawn.indexOf(n)>-1})}
 function left(s){var c=0;s.rows.forEach(function(r){r.forEach(function(n){if(drawn.indexOf(n)<0)c++})});return c}
@@ -203,9 +239,9 @@ function chooseMode(ns){
   document.getElementById('cnt').textContent=ns?'اضغط سحب رقم للبدء':'أضف السيتات من 🎟️ ثم ابدأ السحب';
   render();
 }
-function goHome(){resetGame();document.getElementById('home').classList.add('show')}
+function goHome(){var go=function(){doReset();document.getElementById('home').classList.add('show')};if(drawn.length||sets.length)askConfirm('بترجع للرئيسية. الجولة الحالية تنحفظ في الجولات السابقة. تكمل؟',go);else go()}
 function draw(){
-  if(finished)return;
+  if(finished){if(drawn.length>=90)return;continueGame(true)}
   if(!noSets&&!sets.length){say('أضف سيتاً واحداً على الأقل أولاً');stopAuto();return}
   if(drawn.length>=90){stopAuto();return}
   var n;do{n=1+rnd(90)}while(drawn.indexOf(n)>-1);
@@ -216,20 +252,29 @@ function draw(){
   document.getElementById('cnt').textContent='خرج '+drawn.length+' من 90';
   cd=secs;
   speak('الرقم '+n);
-  check();render();
+  check();render();saveGame();
 }
 
+function continueGame(noSave){
+  if(!finished)return;
+  finished=false;
+  var db=document.getElementById('drawBtn');db.disabled=drawn.length>=90;db.textContent='🎱 سحب رقم';
+  document.getElementById('over').classList.remove('show');
+  document.getElementById('cnt').textContent='خرج '+drawn.length+' من 90 — نكمّل الأرقام الباقية';
+  if(!noSave)saveGame();
+}
 function check(){
   if(noSets){if(drawn.length>=90){stopAuto();document.getElementById('drawBtn').disabled=true;document.getElementById('cnt').textContent='انتهت كل الأرقام ٩٠'}return}
-  var winners=sets.filter(won);
+  var winners=sets.filter(function(s){return won(s)&&wonIds.indexOf(s.id)<0});
   if(winners.length){
     finished=true;stopAuto();
-    document.getElementById('drawBtn').disabled=true;
+    var db=document.getElementById('drawBtn');db.disabled=drawn.length>=90;db.textContent='▶ كمّل السحب (الأرقام الباقية)';
     var txt=winners.map(function(s){return s.name+' (سيت رقم '+s.id+')'}).join(' + ');
+    winners.forEach(function(s){wonIds.push(s.id)});winLog.push(txt);setWinTxt();
     setTimeout(function(){
       if(!finished)return;
       document.getElementById('wn').textContent=txt;
-      document.getElementById('wt').textContent=mode==='row'?'🏆 سطر!':'🏆 دمبلة!';
+      document.getElementById('wt').textContent=(mode==='row'?'🏆 سطر!':'🏆 دمبلة!')+(winLog.length>1?' (فائز #'+winLog.length+')':'');
       document.getElementById('over').classList.add('show');
       lastWinners=winners;document.getElementById('confirmBox').innerHTML='';document.getElementById('confBtn').style.display='';
       document.getElementById('prize').textContent=price>0?(winners.length>1?'الجائزة لكل فائز: '+rd(total()/winners.length)+' (من مجموع '+total()+')':'💰 المجموع الكلي: '+total()):'';
@@ -292,13 +337,19 @@ function stopAuto(){
   document.getElementById('autoBtn').textContent='▶ سحب تلقائي';
 }
 
+function askConfirm(m,cb){document.getElementById('askT').textContent=m;document.getElementById('askY').onclick=function(){closeAsk();cb()};document.getElementById('ask').classList.add('show')}
+function closeAsk(){document.getElementById('ask').classList.remove('show')}
 function resetGame(){
-  stopAuto();drawn=[];rowDone=false;finished=false;
+  if(drawn.length||sets.length)askConfirm('بتبدأ لعبة جديدة. الجولة الحالية تنحفظ في الجولات السابقة. تكمل؟',doReset);
+  else doReset();
+}
+function doReset(){
+  lastRound=null;roundId=null;winTxt='';winLog=[];wonIds=[];clearGame();stopAuto();drawn=[];rowDone=false;finished=false;
   sets=[];serial=0;
   var c=document.getElementById('cur');c.className='ball big empty';c.innerHTML='<i>–</i>';
   document.getElementById('cnt').textContent=noSets?'اضغط سحب رقم للبدء':'أضف السيتات من 🎟️ ثم ابدأ السحب';
   document.getElementById('msgs').innerHTML='';
-  document.getElementById('drawBtn').disabled=false;
+  document.getElementById('drawBtn').disabled=false;document.getElementById('drawBtn').textContent='🎱 سحب رقم';
   document.getElementById('over').classList.remove('show');
   openMenu(false);render();
 }
@@ -332,13 +383,279 @@ function render(){
 }
 function esc(t){return t.replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 
+var THEMES=[
+{n:'افتراضي',bg:''},
+{n:'ليل نجوم',dk:1,bg:'radial-gradient(circle,#fff 1px,transparent 1.6px) 0 0/40px 40px,radial-gradient(circle,rgba(255,255,255,.55) 1px,transparent 1.6px) 20px 20px/40px 40px,linear-gradient(160deg,#0f0c29,#302b63,#24243e)'},
+{n:'غروب',dk:1,bg:'linear-gradient(180deg,#ff9a56,#ff5e7e 55%,#7b2ff7)'},
+{n:'محيط',dk:1,bg:'radial-gradient(circle at 50% 100%,transparent 0 17px,rgba(255,255,255,.16) 18px 20px,transparent 21px) 0 0/40px 24px,linear-gradient(160deg,#00c6ff,#0072ff)'},
+{n:'قهوة',dk:1,bg:'repeating-linear-gradient(45deg,rgba(255,255,255,.05) 0 10px,transparent 10px 20px),linear-gradient(160deg,#4a2c17,#8b5a2b)'},
+{n:'نعناع',bg:'radial-gradient(circle,rgba(255,255,255,.7) 3px,transparent 4px) 0 0/26px 26px,linear-gradient(160deg,#d1fae5,#86efac)'},
+{n:'احتفال',bg:'radial-gradient(circle,#ef4444 3px,transparent 4px) 0 0/54px 54px,radial-gradient(circle,#3b82f6 3px,transparent 4px) 27px 14px/54px 54px,radial-gradient(circle,#eab308 3px,transparent 4px) 14px 40px/54px 54px,radial-gradient(circle,#22c55e 3px,transparent 4px) 40px 6px/54px 54px,#fff7e8'},
+{n:'ملكي',dk:1,bd:'#facc15',bg:'repeating-linear-gradient(135deg,rgba(250,204,21,.10) 0 2px,transparent 2px 16px),linear-gradient(135deg,#2e1065,#6d28d9)'},
+{n:'شفق',dk:1,bg:'radial-gradient(ellipse at 15% 0%,rgba(34,211,238,.55),transparent 55%),radial-gradient(ellipse at 85% 100%,rgba(168,85,247,.6),transparent 55%),linear-gradient(#0b1026,#1e1b4b)'},
+{n:'غابة',dk:1,bg:'radial-gradient(circle at 30% 30%,rgba(255,255,255,.09) 0 10px,transparent 11px) 0 0/48px 48px,radial-gradient(circle at 70% 70%,rgba(255,255,255,.06) 0 14px,transparent 15px) 0 0/48px 48px,linear-gradient(160deg,#064e3b,#16a34a)'},
+{n:'صحراء',bg:'repeating-linear-gradient(170deg,rgba(255,255,255,.22) 0 14px,transparent 14px 30px),linear-gradient(180deg,#fde7c0,#e9b872)'},
+{n:'ورد',dk:1,bg:'radial-gradient(circle,rgba(255,255,255,.18) 4px,transparent 5px) 0 0/30px 30px,linear-gradient(135deg,#be123c,#fb7185)'},
+{n:'مربعات',bg:'repeating-conic-gradient(#fff7e8 0 25%,#ffd9a0 0 50%) 0 0/44px 44px'},
+{n:'جليد',bg:'radial-gradient(circle,#fff 2px,transparent 3px) 0 0/30px 30px,linear-gradient(180deg,#e0f2fe,#bae6fd)'},
+{n:'نيون',dk:1,bg:'linear-gradient(rgba(34,211,238,.28) 1px,transparent 1px) 0 0/28px 28px,linear-gradient(90deg,rgba(236,72,153,.28) 1px,transparent 1px) 0 0/28px 28px,#12002b'},
+{n:'شروق',dk:1,bg:'radial-gradient(circle at 50% 125%,#fde047,#f97316 45%,#9a3412)'},
+{n:'فخم أسود',dk:1,bd:'#d4af37',bg:'repeating-linear-gradient(135deg,rgba(212,175,55,.12) 0 1px,transparent 1px 14px),linear-gradient(135deg,#0a0a0a,#2b2b2b)'},
+{n:'قوس قزح',bg:'linear-gradient(135deg,#fecaca,#fde68a,#bbf7d0,#bae6fd,#ddd6fe)'},
+{n:'وردي حلو',bg:'radial-gradient(circle,rgba(255,255,255,.8) 3px,transparent 4px) 0 0/24px 24px,linear-gradient(160deg,#fbcfe8,#f9a8d4)'},
+{n:'ذهبي',bd:'#b45309',bg:'repeating-linear-gradient(120deg,rgba(255,255,255,.25) 0 6px,transparent 6px 22px),linear-gradient(135deg,#fde68a,#f59e0b)'}
+];
+var CL={db:null,uid:null,t:null,g:null,p:null,sg:'',sp:'',sr:''};
+var BUILTIN=THEMES.length,customs=[],curTheme=0,venue='';
+function save(){var o={t:curTheme<BUILTIN?curTheme:0,v:venue};try{localStorage.setItem('dmbla',JSON.stringify(o))}catch(e){}CL.p=o;cloudSchedule()}
+function saveCustoms(){try{localStorage.setItem('dmbla_bgs',JSON.stringify(customs))}catch(e){}}
+function setVenue(v){
+  venue=v.trim();
+  var el=document.getElementById('venue');el.textContent=venue?'✨ '+venue+' ✨':'';el.classList.toggle('show',!!venue);save();
+}
+function applyTheme(i){
+  curTheme=i;var t=THEMES[i];
+  [document.querySelector('.stage'),document.getElementById('boardBox')].forEach(function(el){
+    if(!el)return;var st=el.style;
+    ['--ink','--mut','--cell'].forEach(function(k){st.removeProperty(k)});
+    st.background=t.bg||'';st.color='';st.borderColor=t.bd||'';
+    if(t.bg){
+      if(t.dk){st.setProperty('--ink','#fff');st.setProperty('--mut','rgba(255,255,255,.85)');st.setProperty('--cell','rgba(255,255,255,.18)')}
+      else{st.setProperty('--ink','#2a1f3d');st.setProperty('--mut','#5b4d78');st.setProperty('--cell','rgba(255,255,255,.78)')}
+      st.color='var(--ink)';
+    }
+  });
+  document.body.toggleAttribute('data-dk',!!t.dk);
+  var b=document.querySelectorAll('#themes button:not(#upBtn)');
+  for(var k=0;k<b.length;k++)b[k].classList.toggle('on',k===i);
+  save();
+}
+function addThemeBtn(t,i){
+  var b=document.createElement('button');b.type='button';b.setAttribute('aria-label',t.n);
+  b.style.background=t.bg||'var(--cell)';
+  b.innerHTML='<span>'+t.n+'</span>';b.onclick=function(){applyTheme(i)};
+  var h=document.getElementById('themes'),u=document.getElementById('upBtn');
+  if(u)h.insertBefore(b,u);else h.appendChild(b);
+}
+function customTheme(url,n){return {n:n,dk:1,bg:'linear-gradient(rgba(20,10,40,.4),rgba(20,10,40,.4)),url('+url+') center/cover'}}
+function pushCustom(url){var t=customTheme(url,'صورة '+(THEMES.length-BUILTIN+1));THEMES.push(t);addThemeBtn(t,THEMES.length-1);return THEMES.length-1}
+function buildThemes(){
+  THEMES.forEach(function(t,i){addThemeBtn(t,i)});
+  var u=document.createElement('button');u.type='button';u.id='upBtn';u.className='sec';u.setAttribute('aria-label','صورتي');
+  u.innerHTML='📷<span>صورتي</span>';u.onclick=function(){document.getElementById('bgFile').click()};
+  document.getElementById('themes').appendChild(u);
+}
+function addCustomBg(file){
+  if(!file)return;
+  var r=new FileReader();
+  r.onload=function(){
+    var im=new Image();
+    im.onload=function(){
+      var m=900,k=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');
+      c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
+      c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+      var url=c.toDataURL('image/jpeg',.8);
+      customs.push(url);saveCustoms();
+      applyTheme(pushCustom(url));
+    };
+    im.src=r.result;
+  };
+  r.readAsDataURL(file);
+}
+buildThemes();
+try{customs=JSON.parse(localStorage.getItem('dmbla_bgs')||'[]')||[]}catch(e){customs=[]}
+customs.forEach(function(u){pushCustom(u)});
+try{
+  var sv=JSON.parse(localStorage.getItem('dmbla')||'null');
+  if(sv){if(sv.v){document.getElementById('venueIn').value=sv.v;setVenue(sv.v)}applyTheme(THEMES[sv.t]?sv.t:0)}else applyTheme(0);
+}catch(e){applyTheme(0)}
+
+
+/* ===== الحفظ السحابي (يشتغل لما تفتح اللعبة من رابط Claude) ===== */
+function noop(){}
+function stat(t){var e=document.getElementById('saveSt');if(e)e.textContent=t}
+function lsOk(){try{localStorage.setItem('_t','1');localStorage.removeItem('_t');return true}catch(e){return false}}
+function cp(x){return 'data/users/'+CL.uid+'/'+x}
+function rcol(){return CL.db.collection(cp('lists/rounds'))}
+function cloudSchedule(){if(!CL.db)return;clearTimeout(CL.t);CL.t=setTimeout(cloudFlush,1200)}
+function cloudFlush(){
+  if(!CL.db)return;
+  var tasks=[];
+  if(CL.g){var gj=JSON.stringify(CL.g);if(gj!==CL.sg){CL.sg=gj;tasks.push(CL.db.doc(cp('game')).set({ts:CL.g.ts||Date.now(),j:CL.g.empty?'':gj}))}}
+  if(CL.p){var pj=JSON.stringify(CL.p);if(pj!==CL.sp){CL.sp=pj;tasks.push(CL.db.doc(cp('prefs')).set({ts:Date.now(),j:pj}))}}
+  if(lastRound){var rj=JSON.stringify(lastRound);if(rj!==CL.sr){CL.sr=rj;tasks.push(rcol().doc(String(lastRound.id)).set({ts:Date.now(),j:rj}))}}
+  if(!tasks.length)return;
+  Promise.all(tasks).then(function(){var d=new Date();stat('☁️ تم الحفظ بحسابك '+d.toLocaleTimeString('ar',{hour:'2-digit',minute:'2-digit'}))}).catch(function(){stat('⚠️ تعذّر الحفظ السحابي، الحفظ على هذا الجهاز فقط')});
+}
+function cloudDel(ids){
+  if(!CL.db)return;
+  if(ids){ids.forEach(function(id){rcol().doc(String(id)).delete().catch(noop)});return}
+  rcol().get().then(function(q){q.docs.forEach(function(x){x.ref&&x.ref.delete?x.ref.delete().catch(noop):rcol().doc(x.id).delete().catch(noop)})}).catch(noop);
+}
+function cloudLoad(){
+  var d=CL.db;
+  d.doc(cp('game')).get().then(function(sn){
+    var c=sn.exists?sn.data():null,loc=null;
+    try{loc=JSON.parse(localStorage.getItem(GK)||'null')}catch(e){}
+    if(c&&c.j&&!touched&&(c.ts||0)>((loc&&loc.ts)||0)){
+      var cg=JSON.parse(c.j);cg.ts=c.ts;
+      if((cg.drawn&&cg.drawn.length)||(cg.sets&&cg.sets.length)){applyState(cg,'☁️ تم استرجاع اللعبة');lastGS='';saveGame();render()}
+    }else if(loc&&loc.ts&&!(c&&(c.ts||0)>=loc.ts)){CL.g=loc;cloudSchedule()}
+  }).catch(noop);
+  d.doc(cp('prefs')).get().then(function(sn){
+    if(!sn.exists||!sn.data().j)return;var p=JSON.parse(sn.data().j);
+    if(p.v&&!venue){document.getElementById('venueIn').value=p.v;setVenue(p.v)}
+    if(THEMES[p.t]&&curTheme===0&&p.t)applyTheme(p.t);
+  }).catch(noop);
+  rcol().get().then(function(q){
+    var have={},byId={};getRounds().forEach(function(r){byId[r.id]=r});var loc=JSON.parse(JSON.stringify(byId));
+    q.docs.forEach(function(x){var v=x.data(),r;if(!v||!v.j)return;try{r=JSON.parse(v.j)}catch(e){return}
+      have[r.id]=1;if(!byId[r.id]||(byId[r.id].drawn||[]).length<(r.drawn||[]).length)byId[r.id]=r});
+    setRounds(Object.keys(byId).map(function(k){return byId[k]}).sort(function(a,b){return a.id-b.id}).slice(-30));
+    Object.keys(loc).forEach(function(k){if(!have[k])rcol().doc(k).set({ts:Date.now(),j:JSON.stringify(loc[k])}).catch(noop)});
+    if(document.getElementById('histDrawer').classList.contains('open'))renderHist();
+  }).catch(noop);
+}
+function cloudInit(){
+  stat(lsOk()?'💾 الحفظ على هذا الجهاز. افتحها من رابط Claude لحفظ سحابي بحسابك':'⚠️ المتصفح ما يسمح بالحفظ هنا. افتح اللعبة من رابط Claude');
+  if(!window.claude||!window.claude.use)return;
+  Promise.all([claude.use('user'),claude.use('db')]).then(function(r){
+    if(!r[0]||!r[1])return;
+    return r[0].id().then(function(id){
+      if(!id)return;CL.db=r[1];CL.uid=id;
+      stat('☁️ الحفظ السحابي شغال: جولاتك محفوظة بحسابك');cloudLoad();
+    });
+  }).catch(noop);
+}
+
+function bkExport(){
+  var g={drawn:drawn,sets:sets,serial:serial,mode:mode,price:price,secs:secs,noSets:noSets,rowDone:rowDone,finished:finished,rid:roundId,win:winTxt,wl:winLog,wi:wonIds,ts:Date.now()};
+  var o={app:'dmbla',v:1,game:(drawn.length||sets.length)?g:null,rounds:getRounds(),prefs:{t:curTheme<BUILTIN?curTheme:0,v:venue}};
+  var d=new Date(),fn='dumbla-'+d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()+'.json';
+  try{var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o)],{type:'application/json'}));a.download=fn;document.body.appendChild(a);a.click();a.remove()}catch(e){}
+  stat('💾 تم حفظ النسخة في ملف '+fn);
+}
+function bkImport(f){
+  if(!f)return;var r=new FileReader();
+  r.onload=function(){
+    try{
+      var o=JSON.parse(r.result);if(!o||o.app!=='dmbla')throw 0;
+      var byId={};getRounds().forEach(function(x){byId[x.id]=x});
+      (o.rounds||[]).forEach(function(x){if(!byId[x.id]||(byId[x.id].drawn||[]).length<(x.drawn||[]).length)byId[x.id]=x});
+      setRounds(Object.keys(byId).map(function(k){return byId[k]}).sort(function(a,b){return a.id-b.id}).slice(-30));
+      if(o.prefs){if(o.prefs.v){document.getElementById('venueIn').value=o.prefs.v;setVenue(o.prefs.v)}if(THEMES[o.prefs.t])applyTheme(o.prefs.t)}
+      if(o.game&&((o.game.drawn&&o.game.drawn.length)||(o.game.sets&&o.game.sets.length))){stopAuto();applyState(o.game,'📥 تم الاسترجاع');lastGS='';saveGame();render()}
+      openMenu(false);say('📥 تم استرجاع النسخة الاحتياطية والجولات السابقة');
+    }catch(e){stat('⚠️ هذا الملف ما هو نسخة صالحة من اللعبة')}
+  };
+  r.readAsText(f);
+}
+var GK='dmbla_game';
+var roundId=null,winTxt='',openRid=null,RK='dmbla_rounds',winLog=[],wonIds=[];
+function setWinTxt(){winTxt=winLog.length>1?winLog.map(function(t,i){return (i+1)+'- '+t}).join(' • '):(winLog[0]||'')}
+function getRounds(){try{return JSON.parse(localStorage.getItem(RK)||'[]')||[]}catch(e){return[]}}
+function setRounds(l){try{localStorage.setItem(RK,JSON.stringify(l))}catch(e){}}
+function upsertRound(){
+  if(!drawn.length)return;
+  var list=getRounds(),i=-1,n=1;
+  if(!roundId)roundId=Date.now();
+  list.forEach(function(x,k){if(x.id===roundId)i=k;if((x.n||0)>=n)n=(x.n||0)+1});
+  var r={id:roundId,n:i>-1?list[i].n:n,drawn:drawn.slice(),sets:sets,mode:mode,price:price,secs:secs,noSets:noSets,rowDone:rowDone,finished:finished,win:winTxt,wl:winLog,wi:wonIds};
+  lastRound=r;
+  if(i>-1)list[i]=r;else list.push(r);
+  if(list.length>30)list=list.slice(-30);
+  setRounds(list);
+}
+var lastGS='',touched=false,lastRound=null;
+function saveGame(){
+  var g={drawn:drawn,sets:sets,serial:serial,mode:mode,price:price,secs:secs,noSets:noSets,rowDone:rowDone,finished:finished,rid:roundId,win:winTxt,wl:winLog,wi:wonIds};
+  var gs=JSON.stringify(g);if(gs===lastGS)return;
+  lastGS=gs;touched=true;g.ts=Date.now();
+  try{upsertRound()}catch(e){}
+  try{localStorage.setItem(GK,JSON.stringify(g))}catch(e){}
+  CL.g=g;cloudSchedule();
+}
+function clearGame(){lastGS='';CL.g={ts:Date.now(),empty:1};cloudSchedule();try{localStorage.removeItem(GK)}catch(e){}}
+function applyState(g,note){
+  drawn=g.drawn||[];sets=g.sets||[];serial=g.serial||sets.length;mode=g.mode||'full';price=g.price||0;
+  secs=g.secs||7;cd=secs;noSets=!!g.noSets;rowDone=!!g.rowDone;finished=!!g.finished;
+  roundId=g.rid||g.id||null;winLog=g.wl||(g.win?[g.win]:[]);wonIds=g.wi||[];setWinTxt();
+  document.body.classList.toggle('ns',noSets);
+  document.getElementById('home').classList.remove('show');
+  document.getElementById('over').classList.remove('show');
+  document.getElementById('msgs').innerHTML='';
+  document.getElementById('secs').value=secs;
+  document.getElementById('price').value=price||'';
+  var c=document.getElementById('cur'),n=drawn[drawn.length-1];
+  if(n){c.className='ball big';c.style.setProperty('--h',hue(n));c.innerHTML='<i>'+n+'</i>'}
+  else{c.className='ball big empty';c.innerHTML='<i>–</i>'}
+  var cnt=document.getElementById('cnt');
+  if(finished)cnt.textContent=note+' • فيه فائز — خرج '+drawn.length+' رقم، تقدر تكمّل الباقي';
+  else if(drawn.length)cnt.textContent=note+' • خرج '+drawn.length+' من 90 — كمّل السحب';
+  else cnt.textContent=note+' — ابدأ السحب';
+  var db=document.getElementById('drawBtn');db.disabled=drawn.length>=90;db.textContent=(finished&&drawn.length<90)?'▶ كمّل السحب (الأرقام الباقية)':'🎱 سحب رقم';
+  if(finished&&winTxt)say('🏆 الفائز: '+winTxt);
+}
+function restoreGame(){
+  var g=null;try{g=JSON.parse(localStorage.getItem(GK)||'null')}catch(e){}
+  if(!g||!((g.drawn&&g.drawn.length)||(g.sets&&g.sets.length)))return false;
+  applyState(g,'✅ تم استرجاع اللعبة');
+  return true;
+}
+function loadRound(id){
+  var r=getRounds().filter(function(x){return x.id===id})[0];if(!r)return;
+  stopAuto();applyState(r,'📂 فتحت جولة #'+r.n);if(finished&&drawn.length<90)continueGame(true);saveGame();openHist(false);render();
+}
+function delRound(id){
+  askConfirm('تحذف هذي الجولة من السجل؟',function(){
+    setRounds(getRounds().filter(function(x){return x.id!==id}));
+    cloudDel([id]);
+    if(roundId===id)roundId=null;
+    renderHist();
+  });
+}
+function clearRounds(){
+  askConfirm('تمسح كل الجولات السابقة؟',function(){cloudDel(null);setRounds([]);roundId=null;renderHist()});
+}
+function viewRound(id){openRid=openRid===id?null:id;renderHist()}
+function renderHist(){
+  var list=getRounds().slice().reverse(),h='';
+  if(!list.length)h='<div class="hint">ما في جولات محفوظة بعد. أول ما تسحب رقم تنحفظ الجولة تلقائياً.</div>';
+  list.forEach(function(r){
+    var d='';try{d=new Date(r.id).toLocaleString('ar',{dateStyle:'short',timeStyle:'short'})}catch(e){}
+    var st=r.win?'🏆 '+esc(r.win)+(r.finished?'':' — الجولة مستمرة'):(r.drawn.length>=90?'🔚 اكتملت الأرقام':'⏸ غير منتهية');
+    var md=r.noSets?'بدون سيتات':(r.mode==='row'?'سطر واحد':'سيت كامل');
+    var body='';
+    if(openRid===r.id){
+      body+='<div class="chips">'+r.drawn.map(function(n){return '<span style="--h:'+hue(n)+'">'+n+'</span>'}).join('')+'</div>';
+      if(r.sets&&r.sets.length)body+='<div class="hint" style="text-align:right">السيتات: '+r.sets.map(function(s){return '#'+s.id+' '+esc(s.name)}).join('، ')+'</div>';
+    }
+    h+='<div class="rd'+(r.id===roundId?' cur':'')+'"><b>جولة #'+r.n+(r.id===roundId?' (الحالية)':'')+'</b><small>'+d+' • '+md+' • '+r.drawn.length+' رقم</small><div style="margin-top:4px">'+st+'</div>'+body+
+      '<div class="acts"><button class="sec" onclick="viewRound('+r.id+')">👁 '+(openRid===r.id?'إخفاء':'الأرقام')+'</button><button onclick="loadRound('+r.id+')">'+(r.drawn.length>=90?'📂 فتح':'▶ كمّل السحب')+'</button><button class="x" onclick="delRound('+r.id+')">✕</button></div></div>';
+  });
+  document.getElementById('histList').innerHTML=h;
+}
+function openHist(o){
+  var d=document.getElementById('histDrawer');d.classList.toggle('open',o);
+  if(o){document.getElementById('drawer').classList.remove('open');document.getElementById('setsDrawer').classList.remove('open');renderHist()}
+  document.getElementById('scrim').classList.toggle('show',o);
+}
+
 function applyLay(){
   var h=window.matchMedia('(orientation:landscape) and (min-width:640px)').matches;
   document.body.classList.toggle('hl',h);
 }
 window.addEventListener('resize',applyLay);
 ['gesturestart','gesturechange','gestureend'].forEach(function(g){document.addEventListener(g,function(e){e.preventDefault()})});
+window.addEventListener('pagehide',function(){saveGame()});
+window.addEventListener('beforeunload',function(){saveGame()});
+document.addEventListener('freeze',function(){saveGame()});
+document.addEventListener('visibilitychange',function(){if(document.hidden){saveGame();cloudFlush()}});
+setInterval(function(){if(drawn.length||sets.length)saveGame()},4000);
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
 applyLay();
+restoreGame();
+cloudInit();
 render();
 </script>
 </body>
