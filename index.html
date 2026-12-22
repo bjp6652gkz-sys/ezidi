@@ -96,6 +96,11 @@ body.ns .menuBtn.l,body.ns #setsBtn,body.ns #modeLbl,body.ns #totalLbl,body.ns #
 .rd .acts{display:flex;gap:6px;margin-top:8px}.rd .acts button{flex:1;padding:8px;font-size:14px}.rd .acts button.x{flex:0 0 auto}
 .chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px;direction:ltr}
 .chips span{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#2a1f3d;background:radial-gradient(circle at 32% 26%,hsl(var(--h) 95% 78%),hsl(var(--h) 85% 52%) 60%,hsl(var(--h) 85% 36%))}
+.genov{position:fixed;inset:0;z-index:40;background:var(--bg);display:none;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}
+.genov.on{display:flex}
+.gbar{display:flex;align-items:center;gap:12px;padding:8px 12px;border-bottom:1px solid var(--line)}
+.gbar button{padding:8px 14px;font-size:15px}
+.genov iframe{flex:1;width:100%;border:0;background:var(--bg)}
 </style>
 </head>
 <body>
@@ -125,10 +130,12 @@ body.ns .menuBtn.l,body.ns #setsBtn,body.ns #modeLbl,body.ns #totalLbl,body.ns #
   <div class="hint">اختر نوع اللعبة</div>
   <button onclick="chooseMode(false)">🎟️ مع سيتات</button>
   <button class="sec" onclick="chooseMode(true)">🎱 بدون سيتات (اللوحة فقط)</button>
+  <button class="sec" onclick="openGen(true)">🏭 مولّد السيتات</button>
 </div></div>
 <div class="scrim" id="scrim" onclick="openMenu(false);openSets(false);openHist(false)"></div>
 <div class="drawer left" id="setsDrawer">
   <h3>🎟️ السيتات</h3>
+  <button class="sec full" style="margin:0 0 10px" onclick="openGen(true)">🏭 مولّد السيتات</button>
   <div id="addBox">
     <div class="sec-t">💰 سعر السيت</div>
     <input id="price" type="number" inputmode="decimal" min="0" placeholder="0" style="width:100%" oninput="setPrice(this.value)">
@@ -146,6 +153,7 @@ body.ns .menuBtn.l,body.ns #setsBtn,body.ns #modeLbl,body.ns #totalLbl,body.ns #
 <div class="drawer" id="drawer">
   <h3>⚙️ القائمة</h3>
   <button class="full" style="margin:0 0 6px" onclick="openHist(true)">📜 الجولات السابقة</button>
+  <button class="sec full" style="margin:0 0 6px" onclick="openGen(true)">🏭 مولّد السيتات</button>
   <div class="hint" id="saveSt" style="margin:0 0 8px"></div>
   <div id="setBox">
     <div id="modeBox"><div class="sec-t">نوع اللعبة</div>
@@ -187,6 +195,437 @@ body.ns .menuBtn.l,body.ns #setsBtn,body.ns #modeLbl,body.ns #totalLbl,body.ns #
   <div class="row" style="justify-content:center"><button id="confBtn" onclick="showConfirm()">✅ تأكيد</button><button class="sec" onclick="continueGame()">▶ كمّل السحب</button><button class="sec" onclick="document.getElementById('over').classList.remove('show')">إغلاق</button></div>
 </div></div>
 
+<div class="genov" id="genOv"><div class="gbar"><button class="sec" onclick="openGen(false)">→ رجوع</button><b>🏭 مولّد السيتات</b></div><iframe id="genFrame" allow="web-share; clipboard-write" title="مولّد السيتات"></iframe></div>
+<script type="text/plain" id="genSrc"><!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>مولّد سيتات الدمبلة</title>
+<meta name="claude:search" content="أداة عربية لتوليد سيتات دمبلة. كل سيت فيه 15 رقم من 1 إلى 90 بدون خانات فارغة، وكل السيتات مختلفة عن بعض. يوجد أكثر من تصميم للسيت: أبيض وأسود بسيط، كحلي وذهبي، أخضر، أحمر، بنفسجي وغيرها، أو تصميم عشوائي لكل سيت. يحفظ كملف PDF.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#fbf8f1;--fg:#1f2430;--card:#ffffff;--line:#c9b27c;--accent:#b8860b;--accent-fg:#ffffff;--muted:#6b7280;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14161c;--fg:#f1ece0;--card:#1e222b;--line:#6b5a2e;--accent:#d4a72c;--accent-fg:#1a1a1a;--muted:#9aa0ab}}
+:root[data-theme="dark"]{--bg:#14161c;--fg:#f1ece0;--card:#1e222b;--line:#6b5a2e;--accent:#d4a72c;--accent-fg:#1a1a1a;--muted:#9aa0ab}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif}
+.wrap{max-width:900px;margin:0 auto;padding:16px}
+h1{font-size:22px;margin:8px 0 14px;color:var(--accent)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:12px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+label{font-size:14px;color:var(--muted);display:grid;gap:6px}
+input,select{font:inherit;font-size:16px;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg);width:100%}
+button{font:inherit;font-size:17px;font-weight:700;padding:13px;border:0;border-radius:12px;background:var(--accent);color:var(--accent-fg);cursor:pointer}
+button.alt{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+.msg{font-size:14px;color:var(--muted);min-height:20px}
+.tip{font-size:13px;color:var(--muted);line-height:1.7}
+#out{margin-top:16px;display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:560px){#out{grid-template-columns:1fr}}
+/* السيت: ألوانه تأتي من التصميم المختار */
+.set{border-radius:14px;padding:var(--fw);background:linear-gradient(135deg,var(--f1),var(--f2) 35%,var(--f1) 60%,var(--f2));box-shadow:0 3px 10px rgba(0,0,0,.2)}
+.in{border-radius:calc(14px - var(--fw) + 2px);background:var(--body);overflow:hidden}
+.hd{position:relative;background:linear-gradient(180deg,var(--h1),var(--h2));text-align:center;padding:8px 10px;border-bottom:3px solid var(--line2)}
+.hd .t{font-size:30px;font-weight:800;letter-spacing:2px;background:linear-gradient(90deg,var(--t1),var(--tm),var(--t1));-webkit-background-clip:text;background-clip:text;color:transparent;line-height:1.2}
+.hd .s{display:flex;justify-content:space-between;color:var(--sub);font-size:14px;margin-top:2px;font-weight:700}
+.g{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;padding:8px;direction:ltr}
+.g9{grid-template-columns:repeat(9,1fr);gap:3px;padding:6px}
+.g9 .c{aspect-ratio:1/1.05;border-radius:6px;font-size:clamp(13px,3.7vw,22px);box-shadow:none}
+.c.e{background:repeating-linear-gradient(45deg,var(--cbg) 0 4px,rgba(128,128,128,.45) 4px 5px)}
+.c{aspect-ratio:1/0.8;display:flex;align-items:center;justify-content:center;border:2px solid var(--cb);border-radius:9px;background:var(--cbg);color:var(--num);font-weight:800;font-size:clamp(20px,6vw,30px);box-shadow:inset 0 0 0 2px var(--ci)}
+.hq{min-height:76px}.hq .s{justify-content:flex-end;gap:12px}
+.qr{position:absolute;right:6px;top:5px;width:62px;height:62px;background:#fff;border-radius:5px;line-height:0}
+.qr svg{width:100%;height:100%}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🎟️ مولّد سيتات الدمبلة</h1>
+  <div class="panel">
+    <div class="row">
+      <label>عدد السيتات
+        <input id="n" type="number" inputmode="numeric" min="1" max="500" value="16">
+      </label>
+      <label>رقم أول سيت
+        <input id="start" type="number" inputmode="numeric" min="1" value="1">
+      </label>
+    </div>
+    <label>عدد الأرقام في كل سيت (من 3 إلى 16)
+      <input id="k" type="number" inputmode="numeric" min="3" max="16" value="15">
+    </label>
+    <label>الاسم المكتوب على كل سيت
+      <input id="title" type="text" value="كافي اسطنبول" placeholder="اسم يكتب على كل سيت">
+    </label>
+    <label>نمط التوزيع
+      <select id="mode">
+        <option value="g">ورقة كاملة: كل مجموعة سيتات متتالية بدون أي رقم مكرر بينها</option>
+        <option value="s">سيتات منفصلة: أقل تشابه ممكن بين أي سيتين</option>
+      </select>
+    </label>
+    <label>تصميم السيت
+      <select id="theme"></select>
+    </label>
+    <label>شكل السيت
+      <select id="layout">
+        <option value="n">15 رقم بدون مربعات فارغة (3 صفوف × 5)</option>
+        <option value="b">مع مربعات فارغة (الدمبلة الكلاسيكية: 3 صفوف × 9)</option>
+      </select>
+    </label>
+    <label>ترتيب الأرقام داخل السيت
+      <select id="order">
+        <option value="m">مختلط (بدون ترتيب)</option>
+        <option value="a">تصاعدي (من الأصغر للأكبر)</option>
+      </select>
+    </label>
+    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="qron" style="width:auto"> إضافة باركود (QR) على كل سيت فيه رمز خاص يظهر عند مسحه</label>
+    <button id="gen">توليد السيتات</button>
+    <button id="pdf" class="alt">1) تجهيز ملف PDF</button>
+    <div id="saveRow" style="display:none"><button id="savebtn">2) 💾 حفظ الملف في الجهاز</button></div>
+    <div id="embedBox" style="display:none;gap:10px">
+      <label>اسم صاحب السيتات في اللعبة (اختياري)
+        <input id="gname" type="text" maxlength="30" placeholder="مثال: كافي اسطنبول">
+      </label>
+      <button id="addgame">➕ إضافة هذه السيتات إلى اللعبة</button>
+    </div>
+    <div class="msg" id="msg"></div>
+    <div class="tip">كل سيت فيه العدد اللي تختاره من الأرقام (من 3 إلى 16)، ومن أي عشرة أرقام متتالية يطلع رقمان كحد أقصى. «شكل السيت» يخليك تختار بين بدون فراغ أو الشكل الكلاسيكي بمربعات فارغة. في نمط «ورقة كاملة» كل مجموعة سيتات متتالية (90 ÷ عدد الأرقام، مثلاً 6 سيتات لكل سيت فيه 15 رقم) لا يتكرر فيها أي رقم، وإذا العدد ما يقبل القسمة تكون آخر ورقة ناقصة. اختر «عشوائي» حتى يطلع كل سيت بتصميم مختلف. في كل ورقة A4 يطلع 8 سيتات. الباركود (QR) على كل سيت يحمل رمزاً خاصاً مختلفاً عن غيره، يظهر عند مسح الباركود بالكاميرا ولا يُطبع مكتوباً على السيت.</div>
+  </div>
+  <div id="out"></div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"><\/script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"><\/script>
+<script>
+(function(){
+  var out=document.getElementById('out'),msg=document.getElementById('msg'),sel=document.getElementById('theme');
+  // التصاميم: f=الإطار، h=الرأس، line2=خط تحت الرأس، t=لون كلمة دمبلة، cb=حدود الخانة، num=لون الرقم
+  var T=[
+    {n:'أبيض وأسود بسيط',f1:'#000',f2:'#000',fw:3,body:'#fff',h1:'#fff',h2:'#fff',line2:'#000',t1:'#000',tm:'#000',sub:'#000',cb:'#000',ci:'#fff',cbg:'#fff',num:'#000'},
+    {n:'كحلي وذهبي فخم',f1:'#8a6a14',f2:'#f3d77a',fw:5,body:'#fffaf0',h1:'#16254f',h2:'#0b1534',line2:'#d9b44a',t1:'#c99a2e',tm:'#fff1b0',sub:'#f3d77a',cb:'#b8892a',ci:'#fff4cf',cbg:'#fff',num:'#0b1534'},
+    {n:'أخضر وذهبي',f1:'#8a6a14',f2:'#f3d77a',fw:5,body:'#f6fbf4',h1:'#0f5a41',h2:'#06301f',line2:'#d9b44a',t1:'#c99a2e',tm:'#fff1b0',sub:'#f3d77a',cb:'#1b7a57',ci:'#e3f4ea',cbg:'#fff',num:'#06301f'},
+    {n:'أحمر ملكي',f1:'#8a6a14',f2:'#f3d77a',fw:5,body:'#fff7f5',h1:'#8a1426',h2:'#4a0813',line2:'#d9b44a',t1:'#c99a2e',tm:'#fff1b0',sub:'#f3d77a',cb:'#a3202f',ci:'#ffe5e0',cbg:'#fff',num:'#4a0813'},
+    {n:'بنفسجي',f1:'#5b2aa6',f2:'#c9a7ff',fw:5,body:'#faf6ff',h1:'#4a2290',h2:'#26104d',line2:'#c9a7ff',t1:'#d8c0ff',tm:'#ffffff',sub:'#e6d6ff',cb:'#6a3bc0',ci:'#efe4ff',cbg:'#fff',num:'#26104d'},
+    {n:'أسود وذهبي',f1:'#6b520f',f2:'#f3d77a',fw:5,body:'#fffdf6',h1:'#1c1c1c',h2:'#000',line2:'#d9b44a',t1:'#c99a2e',tm:'#fff1b0',sub:'#f3d77a',cb:'#111',ci:'#f3d77a',cbg:'#fff',num:'#000'},
+    {n:'أزرق عصري',f1:'#0e6ba8',f2:'#0e6ba8',fw:4,body:'#f4faff',h1:'#0e6ba8',h2:'#0a4a75',line2:'#7dd3fc',t1:'#fff',tm:'#fff',sub:'#d7f0ff',cb:'#0e6ba8',ci:'#e6f5ff',cbg:'#fff',num:'#0a3a5c'},
+    {n:'برتقالي',f1:'#c2410c',f2:'#c2410c',fw:4,body:'#fffaf3',h1:'#d9560f',h2:'#8f2d08',line2:'#fde68a',t1:'#fff',tm:'#fff',sub:'#fff0c2',cb:'#c2410c',ci:'#ffedd5',cbg:'#fff',num:'#6b2206'}
+  ];
+  T.forEach(function(t,i){var o=document.createElement('option');o.value=i;o.textContent=t.n;sel.appendChild(o)});
+  var ro=document.createElement('option');ro.value='r';ro.textContent='🎲 عشوائي (كل سيت بتصميم مختلف)';sel.appendChild(ro);
+
+  function rnd(n){return Math.floor(Math.random()*n)}
+  function shuffle(a){for(var i=a.length-1;i>0;i--){var j=rnd(i+1),t=a[i];a[i]=a[j];a[j]=t}return a}
+  function esc(t){return t.replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+  function makeSet(use,K){
+    // أي عشرة أرقام متتالية (1-10، 2-11، 3-12 ...) فيها رقمان كحد أقصى من السيت، والمجموع 15 رقم
+    function fits(ch,n){
+      for(var s=n-9;s<=n;s++){
+        var c=0;
+        for(var j=0;j<ch.length;j++){if(ch[j]>=s&&ch[j]<=s+9)c++}
+        if(c+1>2)return false;
+      }
+      return true;
+    }
+    while(true){
+      var pool=[],key={};for(var v=1;v<=90;v++){pool.push(v);key[v]=(use?use[v]:0)+Math.random()*1.5}
+      pool.sort(function(a,b){return key[a]-key[b]});
+      var ch=[];
+      for(var i=0;i<pool.length&&ch.length<K;i++){if(fits(ch,pool[i]))ch.push(pool[i])}
+      if(ch.length===K)return ch.sort(function(a,b){return a-b});
+    }
+  }
+  function vars(t){
+    return '--f1:'+t.f1+';--f2:'+t.f2+';--fw:'+t.fw+'px;--body:'+t.body+';--h1:'+t.h1+';--h2:'+t.h2+';--line2:'+t.line2+';--t1:'+t.t1+';--tm:'+t.tm+';--sub:'+t.sub+';--cb:'+t.cb+';--ci:'+t.ci+';--cbg:'+t.cbg+';--num:'+t.num;
+  }
+  // الشكل الكلاسيكي: 3 صفوف x 9 أعمدة، كل عمود لعشرة أرقام، و5 أرقام في كل صف
+  function blankGrid(nums,mixed){
+    var cols=[[],[],[],[],[],[],[],[],[]];
+    nums.forEach(function(v){cols[Math.floor((v-1)/10)].push(v)});
+    var base=Math.floor(nums.length/3);
+    while(true){
+      var tr=[base,base,base],ord=shuffle([0,1,2]);
+      for(var e=0;e<nums.length%3;e++)tr[ord[e]]++;
+      var rows=[0,0,0],assign=[],ok=true;
+      for(var c=0;c<9&&ok;c++){
+        var k=cols[c].length;
+        if(!k){assign.push([]);continue}
+        var opts=k===1?[[0],[1],[2]]:(k===2?[[0,1],[0,2],[1,2]]:[[0,1,2]]);
+        shuffle(opts);
+        var chosen=null;
+        for(var o=0;o<opts.length&&!chosen;o++){
+          var good=true;
+          for(var q=0;q<opts[o].length;q++){if(rows[opts[o][q]]>=tr[opts[o][q]])good=false}
+          if(good)chosen=opts[o];
+        }
+        if(!chosen){ok=false;break}
+        chosen.forEach(function(r){rows[r]++});
+        assign.push(chosen);
+      }
+      if(ok&&rows[0]===tr[0]&&rows[1]===tr[1]&&rows[2]===tr[2]){
+        var g=[];for(var i=0;i<27;i++)g.push(0);
+        for(var c2=0;c2<9;c2++){
+          var vals=cols[c2].slice().sort(function(a,b){return a-b});
+          if(mixed)shuffle(vals);
+          for(var t2=0;t2<assign[c2].length;t2++)g[assign[c2][t2]*9+c2]=vals[t2];
+        }
+        return g;
+      }
+    }
+  }
+  // ===== باركود QR يحمل رمزاً خاصاً بكل سيت =====
+  var ALPHA='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  // رمز خاص من 8 خانات لكل سيت: يُكتب داخل الباركود فقط (يظهر عند مسحه) ولا يُطبع على السيت، ولا يتكرر
+  function newCode(taken){
+    var c;
+    do{
+      var b=crypto.getRandomValues(new Uint8Array(8));c='';
+      for(var i=0;i<8;i++)c+=ALPHA[b[i]%32];
+    }while(taken[c]);
+    taken[c]=1;
+    return c;
+  }
+  function qrMat(text){var q=qrcode(0,'L');q.addData(text);q.make();var n=q.getModuleCount(),m=[];for(var r=0;r<n;r++){var row=[];for(var c=0;c<n;c++)row.push(q.isDark(r,c));m.push(row)}return m}
+  function qrSvg(text){
+    if(!window.qrcode)return '';
+    var m=qrMat(text),n=m.length,d='';
+    for(var r=0;r<n;r++)for(var c=0;c<n;c++)if(m[r][c])d+='M'+(c+2)+' '+(r+2)+'h1v1h-1z';
+    return '<svg viewBox="0 0 '+(n+4)+' '+(n+4)+'" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="'+d+'" fill="#000"/></svg>';
+  }
+  function render(sets,start,title){
+    out.innerHTML='';
+    sets.forEach(function(s,i){
+      var h='<div class="set" style="'+vars(T[s.th])+'"><div class="in"><div class="hd'+(s.qr?' hq':'')+'">'+(s.qr?'<div class="qr">'+qrSvg(s.qr)+'</div>':'')+'<div class="t">دمبلة</div><div class="s"><span>'+esc(title||'')+'</span><span>سيت '+(start+i)+'</span></div></div><div class="g'+(s.grid?' g9':'')+'"'+(s.grid?'':' style="grid-template-columns:repeat('+Math.ceil(s.nums.length/3)+',1fr)"')+'>';
+      (s.grid||s.nums).forEach(function(v){h+=v?'<div class="c">'+v+'</div>':'<div class="c e"></div>'});
+      h+='</div></div></div>';
+      var d=document.createElement('div');d.innerHTML=h;out.appendChild(d.firstChild);
+    });
+  }
+  // تقسيم الأرقام 1-90 على g سيت (كل سيت K رقم) بدون تكرار، ومن أي 10 أرقام متتالية رقمان كحد أقصى لكل سيت
+  function makePartition(K,g){
+    var cap0=90-g*K;
+    while(true){
+      var sets=[],i,good=true;
+      for(i=0;i<=g;i++)sets.push([]);
+      for(var v=1;v<=90&&good;v++){
+        var cand=[];
+        for(i=0;i<g;i++){
+          if(sets[i].length>=K)continue;
+          var c=0;for(var j=0;j<sets[i].length;j++){if(sets[i][j]>v-10)c++}
+          if(c>=2)continue;
+          cand.push(i);
+        }
+        if(sets[g].length<cap0)cand.push(g);
+        if(!cand.length){good=false;break}
+        var rem=function(x){return x===g?cap0-sets[g].length:K-sets[x].length};
+        var m=0;cand.forEach(function(x){var r=rem(x);if(r>m)m=r});
+        var top=cand.filter(function(x){return rem(x)>=m-1});
+        sets[top[rnd(top.length)]].push(v);
+      }
+      if(good&&sets.slice(0,g).every(function(x){return x.length===K}))return sets.slice(0,g);
+    }
+  }
+  function mark(s){var mk=new Uint8Array(91);s.forEach(function(v){mk[v]=1});return mk}
+  function overlap(mk,s){var c=0;for(var q=0;q<s.length;q++){if(mk[s[q]])c++}return c}
+  function pickTheme(){return sel.value==='r'?rnd(T.length):parseInt(sel.value,10)}
+
+  var gbusy=false;
+  async function generate(){
+    if(gbusy)return false;
+    gbusy=true;
+    try{return await generateInner()}finally{gbusy=false}
+  }
+  async function generateInner(){
+    var n=parseInt(document.getElementById('n').value,10);
+    var start=parseInt(document.getElementById('start').value,10)||1;
+    var title=document.getElementById('title').value.trim();
+    var mode=document.getElementById('mode').value;
+    var K=Math.max(3,Math.min(16,parseInt(document.getElementById('k').value,10)||15)),g=Math.floor(90/K);
+    if(!n||n<1){msg.textContent='اكتب عدد السيتات.';return false}
+    if(n>500)n=500;
+    var sets=[],marks=[],cap=2,maxOv=0,use=[];
+    for(var u=0;u<=90;u++)use.push(0);
+    if(mode==='g'){
+      var total=Math.ceil(n/g)*g;
+      while(sets.length<total){
+        var done=false;
+        for(var a=0;a<300&&!done;a++){
+          var p=makePartition(K,g),bad=false,ov=0;
+          for(var k=0;k<g&&!bad;k++){
+            for(var m=0;m<marks.length;m++){
+              var c=overlap(marks[m],p[k]);
+              if(c>cap){bad=true;break}
+              if(c>ov)ov=c;
+            }
+          }
+          if(!bad){
+            p.forEach(function(x){marks.push(mark(x));sets.push({nums:x,th:pickTheme()})});
+            if(ov>maxOv)maxOv=ov;done=true;
+          }
+        }
+        if(!done)cap=Math.min(cap+1,K-1);
+      }
+      sets=sets.slice(0,n);
+    }else{
+      while(sets.length<n){
+        var added=false;
+        for(var a2=0;a2<1000&&!added;a2++){
+          var s2=makeSet(use,K),ov2=0,bad2=false;
+          for(var m2=0;m2<marks.length;m2++){
+            var c2=overlap(marks[m2],s2);
+            if(c2>cap){bad2=true;break}
+            if(c2>ov2)ov2=c2;
+          }
+          if(!bad2){
+            marks.push(mark(s2));s2.forEach(function(v){use[v]++});
+            if(ov2>maxOv)maxOv=ov2;
+            sets.push({nums:s2,th:pickTheme()});added=true;
+          }
+        }
+        if(!added)cap=Math.min(cap+1,K-1);
+      }
+    }
+    var mixed=document.getElementById('order').value==='m';
+    if(mixed){sets.forEach(function(x){shuffle(x.nums)})}
+    if(document.getElementById('layout').value==='b'){sets.forEach(function(x){x.grid=blankGrid(x.nums,mixed)})}
+    if(document.getElementById('qron').checked){
+      if(!window.qrcode){msg.textContent='تعذر تحميل مكتبة الباركود، تأكد من الإنترنت.';return false}
+      var taken={};
+      for(var qi=0;qi<sets.length;qi++){sets[qi].qr=newCode(taken)}
+    }
+    lastBlob=null;document.getElementById('saveRow').style.display='none';
+    render(sets,start,title);
+    window.__cur={sets:sets,start:start,title:title};
+    msg.textContent=(mode==='g'
+      ?'تم توليد '+sets.length+' سيت ('+K+' رقم لكل سيت). كل '+g+' سيتات متتالية بدون أي رقم مكرر، وأكبر عدد أرقام مشتركة بين سيتات من أوراق مختلفة: '+maxOv+'.'
+      :'تم توليد '+sets.length+' سيت ('+K+' رقم لكل سيت)، وأكبر عدد أرقام مشتركة بين أي سيتين: '+maxOv+'.');
+    return true;
+  }
+  document.getElementById('gen').onclick=generate;
+
+  var dl=null;
+  try{if(window.claude&&claude.use){claude.use('downloads').then(function(d){dl=d}).catch(function(){})}}catch(e){}
+
+  function rr(x,px,py,w,h,r){x.beginPath();x.moveTo(px+r,py);x.arcTo(px+w,py,px+w,py+h,r);x.arcTo(px+w,py+h,px,py+h,r);x.arcTo(px,py+h,px,py,r);x.arcTo(px,py,px+w,py,r);x.closePath()}
+  function diamond(x,cx,cy,s){x.beginPath();x.moveTo(cx,cy-s);x.lineTo(cx+s,cy);x.lineTo(cx,cy+s);x.lineTo(cx-s,cy);x.closePath();x.fill()}
+
+  function drawPage(sets,from,start,title,note,per){
+    var W=1240,H=1754,cv=document.createElement('canvas');cv.width=W;cv.height=H;
+    var x=cv.getContext('2d');x.fillStyle='#ffffff';x.fillRect(0,0,W,H);
+    var cols=per===2?1:2,rows=per/cols,M=50,G=40;
+    var cw=(W-2*M-G*(cols-1))/cols,ch=(H-2*M-G*(rows-1))/rows,F='Tahoma, Arial, sans-serif';
+    var hs=Math.min(cw/550,ch/383.5),hh=112*hs,ft=note?38*hs:0;
+    x.textBaseline='middle';
+    for(var i=0;i<per&&from+i<sets.length;i++){
+      var cx=M+(i%cols)*(cw+G),cy=M+Math.floor(i/cols)*(ch+G),S=sets[from+i],nums=S.nums,t=T[S.th];
+      var plain=(t.f1===t.f2),fw=(t.fw===3?6:(t.fw===4?8:10))*hs;
+      var gg=x.createLinearGradient(cx,cy,cx+cw,cy+ch);
+      gg.addColorStop(0,t.f1);gg.addColorStop(.35,t.f2);gg.addColorStop(.65,t.f1);gg.addColorStop(1,t.f2);
+      rr(x,cx,cy,cw,ch,22*hs);x.fillStyle=gg;x.fill();
+      var ix=cx+fw,iy=cy+fw,iw=cw-2*fw,ih=ch-2*fw;
+      rr(x,ix,iy,iw,ih,16*hs);x.fillStyle=t.body;x.fill();
+      x.save();rr(x,ix,iy,iw,ih,16*hs);x.clip();
+      var hg=x.createLinearGradient(0,iy,0,iy+hh);hg.addColorStop(0,t.h1);hg.addColorStop(1,t.h2);
+      x.fillStyle=hg;x.fillRect(ix,iy,iw,hh);
+      x.fillStyle=t.line2;x.fillRect(ix,iy+hh,iw,(t.fw===3?4:6)*hs);
+      x.restore();
+      var tg=x.createLinearGradient(cx+cw/2-110*hs,0,cx+cw/2+110*hs,0);
+      tg.addColorStop(0,t.t1);tg.addColorStop(.5,t.tm);tg.addColorStop(1,t.t1);
+      x.fillStyle=tg;x.font='bold '+Math.round(62*hs)+'px '+F;x.direction='rtl';x.textAlign='center';
+      x.fillText('دمبلة',cx+cw/2,iy+44*hs);
+      if(t.fw===5){x.fillStyle=t.line2;diamond(x,cx+cw/2-130*hs,iy+44*hs,9*hs);diamond(x,cx+cw/2+130*hs,iy+44*hs,9*hs)}
+      x.fillStyle=t.sub;
+      if(S.qr&&window.qrcode){
+        var qm=qrMat(S.qr),qn=qm.length,box=100*hs,mod=box/(qn+4),qx=ix+iw-box-8*hs,qy=iy+6*hs;
+        x.fillStyle='#fff';x.fillRect(qx,qy,box,box);x.fillStyle='#000';
+        for(var qr=0;qr<qn;qr++)for(var qc=0;qc<qn;qc++)if(qm[qr][qc])x.fillRect(qx+(qc+2)*mod,qy+(qr+2)*mod,mod+0.6,mod+0.6);
+        x.fillStyle=t.sub;x.font='bold '+Math.round(26*hs)+'px '+F;x.textAlign='left';
+        x.fillText(title||'',ix+16*hs,iy+74*hs);x.fillText('سيت '+(start+from+i),ix+16*hs,iy+98*hs);
+      }else{
+        x.font='bold '+Math.round(28*hs)+'px '+F;
+        x.textAlign='right';x.fillText(title||'',ix+iw-20*hs,iy+93*hs);
+        x.textAlign='left';x.fillText('سيت '+(start+from+i),ix+20*hs,iy+93*hs);
+      }
+      var cells=S.grid||nums,nc=S.grid?9:Math.ceil(nums.length/3),gap=(S.grid?6:8)*hs;
+      var gx=ix+16*hs,gy=iy+hh+20*hs,gw=iw-32*hs,gh=ih-hh-36*hs-ft;
+      var cwid=(gw-gap*(nc-1))/nc,chei=(gh-gap*2)/3,rad=(S.grid?8:12)*hs;
+      for(var k=0;k<cells.length;k++){
+        var r=Math.floor(k/nc),c=k%nc,px=gx+c*(cwid+gap),py=gy+r*(chei+gap),v=cells[k];
+        rr(x,px,py,cwid,chei,rad);x.fillStyle=t.cbg;x.fill();
+        x.lineWidth=(S.grid?3:4)*hs;x.strokeStyle=t.cb;x.stroke();
+        if(!v){
+          x.save();rr(x,px,py,cwid,chei,rad);x.clip();
+          x.strokeStyle=t.cb;x.globalAlpha=0.35;x.lineWidth=2;
+          for(var d=-chei;d<cwid;d+=14*hs){x.beginPath();x.moveTo(px+d,py+chei);x.lineTo(px+d+chei,py);x.stroke()}
+          x.restore();continue;
+        }
+        if(!plain&&!S.grid){rr(x,px+5*hs,py+5*hs,cwid-10*hs,chei-10*hs,8*hs);x.lineWidth=2;x.strokeStyle=t.ci;x.stroke()}
+        x.fillStyle=t.num;x.font='bold '+Math.round((S.grid?38:50)*hs)+'px '+F;x.direction='ltr';x.textAlign='center';
+        x.fillText(String(v),px+cwid/2,py+chei/2+3);
+      }
+      if(note){x.fillStyle=t.num;x.font='bold '+Math.round(26*hs)+'px '+F;x.direction='rtl';x.textAlign='center';x.fillText(note,cx+cw/2,iy+ih-(ft+16*hs)/2)}
+    }
+    return cv;
+  }
+
+  document.getElementById('pdf').onclick=async function(){
+    if(!window.__cur&&!(await generate()))return;
+    var c=window.__cur;
+    if(!window.jspdf){msg.textContent='تعذر تحميل مكتبة PDF، تأكد من الإنترنت.';return}
+    var per=8,doc=new window.jspdf.jsPDF({unit:'mm',format:'a4'}),pages=Math.ceil(c.sets.length/per);
+    for(var p=0;p<pages;p++){
+      msg.textContent='جاري تجهيز PDF... '+(p+1)+' / '+pages;
+      await new Promise(function(r){setTimeout(r,0)});
+      var cv=drawPage(c.sets,p*per,c.start,c.title,'',per);
+      if(p>0)doc.addPage();
+      doc.addImage(cv.toDataURL('image/jpeg',0.92),'JPEG',0,0,210,297);
+    }
+    lastBlob=doc.output('blob');
+    document.getElementById('saveRow').style.display='block';
+    msg.textContent='✅ الملف جاهز ('+pages+' ورقة). اضغط «حفظ الملف في الجهاز».';
+  };
+  var lastBlob=null;
+  // الحفظ يتم بضغطة مستقلة (بعد تجهيز الملف) حتى لا يمنعه الجوال
+  async function saveBlob(blob){
+    if(dl){
+      try{await dl.save({filename:'dumbala-sets.pdf',data:blob});msg.textContent='تم، اختر مكان الحفظ في الملفات.'}
+      catch(e){msg.textContent=(e&&e.code==='declined')?'تم إلغاء الحفظ.':'ما قدر يحفظ الملف ('+((e&&e.code)||'خطأ')+')'}
+      return;
+    }
+    if(window.__IN_GAME){
+      var buf=await blob.arrayBuffer();
+      parent.postMessage({type:'dumbala-pdf',buffer:buf},'*',[buf]);
+      msg.textContent='جاري إرسال الملف للحفظ...';
+      return;
+    }
+    try{
+      var file=new File([blob],'dumbala-sets.pdf',{type:'application/pdf'});
+      if(navigator.canShare&&navigator.canShare({files:[file]})){
+        await navigator.share({files:[file],title:'dumbala-sets.pdf'});
+        msg.textContent='تم، اختر «حفظ في الملفات».';return;
+      }
+    }catch(e){if(e&&e.name==='AbortError'){msg.textContent='تم إلغاء الحفظ.';return}}
+    var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='dumbala-sets.pdf';
+    document.body.appendChild(a);a.click();a.remove();
+    msg.textContent='تم تنزيل الملف.';
+  }
+  document.getElementById('savebtn').onclick=function(){if(lastBlob)saveBlob(lastBlob)};
+  if(window.__IN_GAME){
+    document.getElementById('embedBox').style.display='grid';
+    document.getElementById('addgame').onclick=function(){
+      var c=window.__cur;
+      if(!c||!c.sets.length){msg.textContent='ولّد السيتات أولاً.';return}
+      var rows=c.sets.map(function(S){
+        var flat=S.grid?S.grid.filter(function(v){return v}):S.nums.slice(),nc=Math.ceil(flat.length/3),r=[];
+        for(var i=0;i<flat.length;i+=nc)r.push(flat.slice(i,i+nc));
+        return r;
+      });
+      parent.postMessage({type:'dumbala-sets',rows:rows,name:document.getElementById('gname').value.trim()},'*');
+    };
+    window.addEventListener('message',function(e){if(e.data&&e.data.type==='dumbala-result')msg.textContent=e.data.msg});
+  }
+  generate();
+})();
+<\/script>
+</body>
+</html>
+</script>
 <script>
 var sets=[],drawn=[],serial=0,rowDone=false,finished=false,timer=null,mode='full',snd=true,secs=7,cd=7,price=0,noSets=false;
 var HUES=[0,28,48,130,172,210,240,275,320];
@@ -302,7 +741,7 @@ function ticketHtml(s){
       cells+=drawn.indexOf(n)>-1?'<div class="m'+(full?' w':'')+'" style="--h:'+hue(n)+'">'+n+'</div>':'<div>'+n+'</div>';
     });
   });
-  return '<div class="set" style="--c1:'+s.pal[0]+';--c2:'+s.pal[1]+'"><div class="sh"><span><span class="num">#'+s.id+'</span>'+esc(s.name)+'</span><small>'+(mode==='row'?'سطر كامل':'كل الأرقام خرجت')+'</small></div><div class="tk">'+cells+'</div></div>';
+  return '<div class="set" style="--c1:'+s.pal[0]+';--c2:'+s.pal[1]+'"><div class="sh"><span><span class="num">#'+s.id+'</span>'+esc(s.name)+'</span><small>'+(mode==='row'?'سطر كامل':'كل الأرقام خرجت')+'</small></div><div class="tk"'+tkc(s)+'>'+cells+'</div></div>';
 }
 function showConfirm(){
   document.getElementById('confirmBox').innerHTML=lastWinners.map(ticketHtml).join('');
@@ -376,7 +815,7 @@ function render(){
       if(drawn.indexOf(n)>-1)cells+='<div class="m" style="--h:'+hue(n)+'">'+n+'</div>';
       else cells+='<div>'+n+'</div>';
     })});
-    h+='<div class="set'+(won(s)?' win':'')+'" style="--c1:'+s.pal[0]+';--c2:'+s.pal[1]+'"><div class="sh"><span><span class="num">#'+s.id+'</span>'+esc(s.name)+'</span><span><small>باقي '+l+'</small>'+(started?'':' <button class="x" onclick="delSet('+s.id+')">✕</button>')+'</span></div><div class="tk">'+cells+'</div></div>';
+    h+='<div class="set'+(won(s)?' win':'')+'" style="--c1:'+s.pal[0]+';--c2:'+s.pal[1]+'"><div class="sh"><span><span class="num">#'+s.id+'</span>'+esc(s.name)+'</span><span><small>باقي '+l+'</small>'+(started?'':' <button class="x" onclick="delSet('+s.id+')">✕</button>')+'</span></div><div class="tk"'+tkc(s)+'>'+cells+'</div></div>';
   });
   document.getElementById('sets').innerHTML=h;
   document.getElementById('bd').textContent=sets.length;
@@ -645,6 +1084,44 @@ function applyLay(){
   var h=window.matchMedia('(orientation:landscape) and (min-width:640px)').matches;
   document.body.classList.toggle('hl',h);
 }
+function tkc(s){var m=0;s.rows.forEach(function(r){if(r.length>m)m=r.length});return m&&m!==5?' style="grid-template-columns:repeat('+m+',1fr)"':''}
+var genLoaded=false;
+function openGen(o){
+  var ov=document.getElementById('genOv');
+  if(o){
+    if(!genLoaded){
+      var t=document.getElementById('genSrc').textContent.replace(/<\\\/script/gi,'<'+'/script');
+      t=t.replace('<head>','<head><script>window.__IN_GAME=1<'+'/script>');
+      document.getElementById('genFrame').srcdoc=t;genLoaded=true;
+    }
+    openMenu(false);openSets(false);
+  }
+  ov.classList.toggle('on',o);
+}
+window.addEventListener('message',function(e){
+  var f=document.getElementById('genFrame');
+  if(!f||e.source!==f.contentWindow||!e.data)return;
+  var reply=function(m){try{f.contentWindow.postMessage({type:'dumbala-result',msg:m},'*')}catch(x){}};
+  if(e.data.type==='dumbala-pdf'){
+    var buf=e.data.buffer;
+    if(!buf||!buf.byteLength){reply('الملف غير صالح.');return}
+    var fb=function(){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf],{type:'application/pdf'}));a.download='dumbala-sets.pdf';document.body.appendChild(a);a.click();a.remove();reply('تم تنزيل الملف.')};
+    if(!window.claude||!claude.use){fb();return}
+    claude.use('downloads').then(function(d){
+      if(!d){fb();return}
+      return d.save({filename:'dumbala-sets.pdf',data:buf}).then(function(){reply('✅ تم، اختر مكان الحفظ في الملفات.')});
+    }).catch(function(er){reply(er&&er.code==='declined'?'تم إلغاء الحفظ.':'ما قدر يحفظ الملف ('+((er&&er.code)||'خطأ')+')')});
+    return;
+  }
+  if(e.data.type!=='dumbala-sets')return;
+  if(drawn.length){reply('ما تقدر تضيف سيتات بعد بدء السحب. ابدأ لعبة جديدة أولاً.');return}
+  var rows=e.data.rows||[],nm=String(e.data.name||'').slice(0,30)||'—';
+  if(!rows.length){reply('ما في سيتات للإضافة.');return}
+  rows.forEach(function(r){serial++;sets.push({id:serial,name:nm,pal:PAL[(serial-1)%PAL.length],rows:r})});
+  chooseMode(false);render();saveGame();
+  reply('✅ تمت إضافة '+rows.length+' سيت إلى اللعبة.');
+  setTimeout(function(){openGen(false);openSets(true)},900);
+});
 window.addEventListener('resize',applyLay);
 ['gesturestart','gesturechange','gestureend'].forEach(function(g){document.addEventListener(g,function(e){e.preventDefault()})});
 window.addEventListener('pagehide',function(){saveGame()});
