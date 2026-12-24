@@ -155,6 +155,8 @@ body.ns .menuBtn.l,body.ns #setsBtn,body.ns #modeLbl,body.ns #totalLbl,body.ns #
 </div>
 <div class="drawer" id="drawer">
   <h3>⚙️ القائمة</h3>
+    <button class="full" style="margin:0 0 6px" onclick="openMenu(false);liveScan()">📷 فحص السيت الرابح (مسح مباشر)</button>
+    <label style="display:block;width:100%;margin:0 0 6px;padding:12px;border-radius:12px;background:#f59e0b;color:#111;font-weight:800;cursor:pointer;text-align:center">🖼️ فحص من صورة الباركود<input type="file" accept="image/*" style="display:none" onclick="stopAuto();openMenu(false)" onchange="checkWin(this)"></label>
   <button class="full" style="margin:0 0 6px" onclick="openHist(true)">📜 الجولات السابقة</button>
   <button class="sec full" style="margin:0 0 6px" onclick="openGen(true)">🏭 مولّد السيتات</button>
   <div class="hint" id="saveSt" style="margin:0 0 8px"></div>
@@ -1406,6 +1408,75 @@ applyLay();
 restoreGame();
 cloudInit();
 render();
+</script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<script>
+function winBox(html){
+  var o=document.getElementById('winOv');
+  if(!o){o=document.createElement('div');o.id='winOv';o.className='over';document.body.appendChild(o)}
+  o.innerHTML='<div class="in">'+html+'<button style="width:100%;margin-top:12px" onclick="document.getElementById(\'winOv\').classList.remove(\'show\')">إغلاق</button></div>';
+  o.classList.add('show');
+}
+function showWin(text){
+  var db={};try{db=JSON.parse(localStorage.getItem('dmb-qr-v1'))||{}}catch(e){}
+  var old=db[text],ns=text.match(/سيت (\d+)/),cm=text.match(/كود: (\w+)/);
+  var rest=text.replace(/سيت \d+/,'').replace(/كود: \w+/,'');
+  var nums=old?(old.grid?old.grid.filter(function(v){return v}):old.nums):(ns&&cm&&/^[\d\[\]\s]+$/.test(rest)?(rest.match(/\d+/g)||[]).map(Number):[]);
+  if(!nums.length){winBox('<b>هذا الباركود ما فيه أرقام سيت. ولّد السيت من جديد واطبعه.</b>');return}
+  var n=old?old.n:+ns[1],code=old?text:cm[1];
+  var left=nums.filter(function(v){return drawn.indexOf(v)<0});
+  var head=left.length?'❌ ليس دمبلة — باقي '+left.length+': '+left.join('، '):'✅ دمبلة صحيحة!';
+  winBox('<p>'+head+'</p><b>سيت '+n+' — الكود: <span dir="ltr">'+code+'</span></b><div dir="ltr" style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:10px">'
+    +nums.map(function(v){return '<span style="padding:10px 0;border:3px solid #000;border-radius:10px;font-weight:800;color:#000;background:'+(drawn.indexOf(v)<0?'#fff':'#4ade80')+'">'+v+'</span>'}).join('')+'</div>');
+}
+var camStream=null,camTry=0;
+function stopCam(){
+  camTry++;
+  if(camStream){camStream.getTracks().forEach(function(t){t.stop()});camStream=null}
+  var o=document.getElementById('camOv');if(o)o.remove();
+}
+function liveScan(){
+  stopAuto();stopCam();
+  if(!window.jsQR){winBox('<b>تعذر تحميل قارئ الباركود، تأكد من الإنترنت.</b>');return}
+  var fail=function(){stopCam();winBox('<b>ما قدرت أفتح الكاميرا. اسمح بالكاميرا، أو استعمل «فحص من صورة الباركود».</b>')};
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){fail();return}
+  var o=document.createElement('div');o.id='camOv';o.className='over show';
+  o.innerHTML='<div class="in"><b>وجّه الكاميرا على الباركود</b><video playsinline muted style="width:100%;border-radius:12px;margin:10px 0"></video><button style="width:100%" onclick="stopCam()">إلغاء</button></div>';
+  document.body.appendChild(o);
+  var v=o.querySelector('video'),c=document.createElement('canvas'),x=c.getContext('2d'),my=camTry;
+  function tick(){
+    if(my!==camTry)return;
+    if(v.videoWidth){
+      c.width=v.videoWidth;c.height=v.videoHeight;x.drawImage(v,0,0);
+      var hit=jsQR(x.getImageData(0,0,c.width,c.height).data,c.width,c.height);
+      if(hit&&hit.data){stopCam();showWin(hit.data.trim());return}
+    }
+    setTimeout(tick,200);
+  }
+  navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280}},audio:false}).then(function(st){
+    if(my!==camTry){st.getTracks().forEach(function(t){t.stop()});return}
+    camStream=st;v.srcObject=st;v.play().catch(function(){});tick();
+  }).catch(function(){if(my===camTry)fail()});
+}
+document.addEventListener('visibilitychange',function(){if(document.hidden)stopCam()});
+function checkWin(inp){
+  var f=inp.files[0];inp.value='';if(!f)return;
+  if(!window.jsQR){winBox('<b>تعذر تحميل قارئ الباركود، تأكد من الإنترنت.</b>');return}
+  var url=URL.createObjectURL(f),im=new Image();
+  im.onload=function(){
+    var sizes=[1000,1600,600],hit=null;
+    for(var i=0;i<sizes.length&&!hit;i++){
+      var k=Math.min(1,sizes[i]/Math.max(im.width,im.height)),c=document.createElement('canvas');
+      c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
+      var x=c.getContext('2d');x.drawImage(im,0,0,c.width,c.height);
+      hit=jsQR(x.getImageData(0,0,c.width,c.height).data,c.width,c.height);
+    }
+    URL.revokeObjectURL(url);
+    if(hit)showWin(hit.data.trim());else winBox('<b>ما قدرت أقرأ الباركود، صوّره من قريب وبإضاءة جيدة.</b>');
+  };
+  im.onerror=function(){winBox('<b>تعذر فتح الصورة.</b>')};
+  im.src=url;
+}
 </script>
 </body>
 </html>
