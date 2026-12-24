@@ -501,7 +501,7 @@ button.alt{background:transparent;color:var(--accent);border:1px solid var(--acc
         <option value="a">تصاعدي (من الأصغر للأكبر)</option>
       </select>
     </label>
-    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="qron" style="width:auto"> إضافة باركود (QR) على كل سيت فيه رمز خاص يظهر عند مسحه</label>
+    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="qron" checked style="width:auto"> إضافة باركود (QR) على كل سيت فيه رمز خاص يظهر عند مسحه</label>
     <button id="gen">توليد السيتات</button>
     <button id="pdf" class="alt">1) تجهيز ملف PDF</button>
     <div id="saveRow" style="display:none"><button id="savebtn">2) 💾 حفظ الملف في الجهاز</button></div>
@@ -511,6 +511,9 @@ button.alt{background:transparent;color:var(--accent);border:1px solid var(--acc
       </label>
       <button id="addgame">➕ إضافة هذه السيتات إلى اللعبة</button>
     </div>
+    <label class="alt" style="display:block;padding:12px;border:2px dashed #999;border-radius:12px;text-align:center">📷 صوّر باركود السيت
+      <input id="scanf" type="file" accept="image/*" capture="environment" style="display:none"></label>
+    <div id="scanOut" style="text-align:center"></div>
     <div class="msg" id="msg"></div>
     <div class="tip">كل سيت فيه العدد اللي تختاره من الأرقام (من 3 إلى 16)، ومن أي عشرة أرقام متتالية يطلع رقمان كحد أقصى. «شكل السيت» يخليك تختار بين بدون فراغ أو الشكل الكلاسيكي بمربعات فارغة. في نمط «ورقة كاملة» كل مجموعة سيتات متتالية (90 ÷ عدد الأرقام، مثلاً 6 سيتات لكل سيت فيه 15 رقم) لا يتكرر فيها أي رقم، وإذا العدد ما يقبل القسمة تكون آخر ورقة ناقصة. اختر «عشوائي» حتى يطلع كل سيت بتصميم مختلف. في كل ورقة A4 يطلع 8 سيتات. الباركود (QR) على كل سيت يحمل رمزاً خاصاً مختلفاً عن غيره، يظهر عند مسح الباركود بالكاميرا ولا يُطبع مكتوباً على السيت.</div>
   </div>
@@ -518,6 +521,7 @@ button.alt{background:transparent;color:var(--accent);border:1px solid var(--acc
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"><\/script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"><\/script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"><\/script>
 <script>
 (function(){
   var out=document.getElementById('out'),msg=document.getElementById('msg'),sel=document.getElementById('theme');
@@ -606,7 +610,8 @@ button.alt{background:transparent;color:var(--accent);border:1px solid var(--acc
     taken[c]=1;
     return c;
   }
-  function qrMat(text){var q=qrcode(0,'L');q.addData(text);q.make();var n=q.getModuleCount(),m=[];for(var r=0;r<n;r++){var row=[];for(var c=0;c<n;c++)row.push(q.isDark(r,c));m.push(row)}return m}
+  function qrText(S,n){return 'سيت '+n+'\nكود: '+S.qr+'\n'+(S.grid?S.grid.filter(function(v){return v}):S.nums).map(function(v,i){return (i?(i%5?' ':'\n'):'')+'['+v+']'}).join('')}
+  function qrMat(text){qrcode.stringToBytes=function(t){return Array.from(new TextEncoder().encode(t))};var q=qrcode(0,'L');q.addData(text);q.make();var n=q.getModuleCount(),m=[];for(var r=0;r<n;r++){var row=[];for(var c=0;c<n;c++)row.push(q.isDark(r,c));m.push(row)}return m}
   function qrSvg(text){
     if(!window.qrcode)return '';
     var m=qrMat(text),n=m.length,d='';
@@ -616,7 +621,7 @@ button.alt{background:transparent;color:var(--accent);border:1px solid var(--acc
   function render(sets,start,title){
     out.innerHTML='';
     sets.forEach(function(s,i){
-      var h='<div class="set" style="'+vars(T[s.th])+'"><div class="in"><div class="hd'+(s.qr?' hq':'')+'">'+(s.qr?'<div class="qr">'+qrSvg(s.qr)+'</div>':'')+'<div class="t">دمبلة</div><div class="s"><span>'+esc(title||'')+'</span><span>سيت '+(start+i)+'</span></div></div><div class="g'+(s.grid?' g9':'')+'"'+(s.grid?'':' style="grid-template-columns:repeat('+Math.ceil(s.nums.length/3)+',1fr)"')+'>';
+      var h='<div class="set" style="'+vars(T[s.th])+'"><div class="in"><div class="hd'+(s.qr?' hq':'')+'">'+(s.qr?'<div class="qr">'+qrSvg(qrText(s,start+i))+'</div>':'')+'<div class="t">دمبلة</div><div class="s"><span>'+esc(title||'')+'</span><span>سيت '+(start+i)+'</span></div></div><div class="g'+(s.grid?' g9':'')+'"'+(s.grid?'':' style="grid-template-columns:repeat('+Math.ceil(s.nums.length/3)+',1fr)"')+'>';
       (s.grid||s.nums).forEach(function(v){h+=v?'<div class="c">'+v+'</div>':'<div class="c e"></div>'});
       h+='</div></div></div>';
       var d=document.createElement('div');d.innerHTML=h;out.appendChild(d.firstChild);
@@ -712,6 +717,7 @@ button.alt{background:transparent;color:var(--accent);border:1px solid var(--acc
     if(document.getElementById('qron').checked){
       if(!window.qrcode){msg.textContent='تعذر تحميل مكتبة الباركود، تأكد من الإنترنت.';return false}
       var taken={};
+      for(var old in loadDb())taken[old]=1;
       for(var qi=0;qi<sets.length;qi++){sets[qi].qr=newCode(taken)}
     }
     lastBlob=null;document.getElementById('saveRow').style.display='none';
@@ -722,7 +728,48 @@ button.alt{background:transparent;color:var(--accent);border:1px solid var(--acc
       :'تم توليد '+sets.length+' سيت ('+K+' رقم لكل سيت)، وأكبر عدد أرقام مشتركة بين أي سيتين: '+maxOv+'.');
     return true;
   }
-  document.getElementById('gen').onclick=generate;
+  document.getElementById('gen').onclick=async function(){if(await generate())saveDb()};
+
+  // ===== حفظ صورة وكود كل سيت، وعرضهما عند مسح الباركود =====
+  var DB='dmb-qr-v1';
+  function loadDb(){try{return JSON.parse(localStorage.getItem(DB))||{}}catch(e){return {}}}
+  function saveDb(){
+    var c=window.__cur,db=loadDb();
+    c.sets.forEach(function(S,i){if(S.qr)db[S.qr]={n:c.start+i,nums:S.nums,grid:S.grid,th:S.th,t:c.title}});
+    try{localStorage.setItem(DB,JSON.stringify(db))}catch(e){alert('ذاكرة الجهاز ممتلئة: أكواد هذه السيتات ما انحفظت.')}
+  }
+  function showSet(text){
+    var box=document.getElementById('scanOut'),db=loadDb(),old=db[text],code,n,nums;
+    var m=text.match(/^سيت (\d+)\nكود: (\w+)\n([\d\[\] \n]+)$/),m2=text.match(/^كود: (\w+)\nسيت (\d+)\n([\d\[\] \n]+)$/);
+    function flat(x){return x.grid?x.grid.filter(function(v){return v}):x.nums}
+    if(m){n=+m[1];code=m[2];nums=m[3].match(/\d+/g).map(Number)}
+    else if(m2){code=m2[1];n=+m2[2];nums=m2[3].match(/\d+/g).map(Number)}
+    else if(old){code=text;n=old.n;nums=flat(old)}
+    else{box.textContent='ما تعرّفت على الباركود. ولّد السيت من جديد واطبعه.';return}
+    var r=db[code],same=!!r&&r.n===n&&flat(r).join(' ')===nums.join(' ');
+    box.innerHTML='<p style="font-size:20px"><b>سيت '+n+'<br>الكود: <span dir="ltr">'+code+'</span></b></p>'
+      +'<div dir="ltr" style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;background:#fff;border:3px solid #000;border-radius:16px;padding:8px">'
+      +nums.map(function(v){return '<span style="display:flex;align-items:center;justify-content:center;aspect-ratio:5/4;background:#fff;color:#000;border:3px solid #000;border-radius:12px;font:800 24px Tahoma,Arial,sans-serif">'+v+'</span>'}).join('')+'</div>'
+      +'<p>'+(same?'✅ مطابق للسيت المحفوظ':'⚠️ غير محفوظ أو غير مطابق على هذا الجهاز')+'</p>';
+  }
+  document.getElementById('scanf').onchange=function(){
+    var f=this.files[0],box=document.getElementById('scanOut');this.value='';if(!f)return;
+    if(!window.jsQR){box.textContent='تعذر تحميل قارئ الباركود، تأكد من الإنترنت.';return}
+    var url=URL.createObjectURL(f),im=new Image();
+    im.onload=function(){
+      var sizes=[1000,1600,600],hit=null;
+      for(var i=0;i<sizes.length&&!hit;i++){
+        var k=Math.min(1,sizes[i]/Math.max(im.width,im.height)),c=document.createElement('canvas');
+        c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
+        var x=c.getContext('2d');x.drawImage(im,0,0,c.width,c.height);
+        hit=jsQR(x.getImageData(0,0,c.width,c.height).data,c.width,c.height);
+      }
+      URL.revokeObjectURL(url);
+      if(hit)showSet(hit.data.trim());else box.textContent='ما قدرت أقرأ الباركود، صوّره من قريب وبإضاءة جيدة.';
+    };
+    im.onerror=function(){box.textContent='تعذر فتح الصورة.'};
+    im.src=url;
+  };
 
   var dl=null;
   try{if(window.claude&&claude.use){claude.use('downloads').then(function(d){dl=d}).catch(function(){})}}catch(e){}
@@ -757,7 +804,7 @@ button.alt{background:transparent;color:var(--accent);border:1px solid var(--acc
       if(t.fw===5){x.fillStyle=t.line2;diamond(x,cx+cw/2-130*hs,iy+44*hs,9*hs);diamond(x,cx+cw/2+130*hs,iy+44*hs,9*hs)}
       x.fillStyle=t.sub;
       if(S.qr&&window.qrcode){
-        var qm=qrMat(S.qr),qn=qm.length,box=100*hs,mod=box/(qn+4),qx=ix+iw-box-8*hs,qy=iy+6*hs;
+        var qm=qrMat(qrText(S,start+from+i)),qn=qm.length,box=106*hs,mod=box/(qn+4),qx=ix+iw-box-8*hs,qy=iy+3*hs;
         x.fillStyle='#fff';x.fillRect(qx,qy,box,box);x.fillStyle='#000';
         for(var qr=0;qr<qn;qr++)for(var qc=0;qc<qn;qc++)if(qm[qr][qc])x.fillRect(qx+(qc+2)*mod,qy+(qr+2)*mod,mod+0.6,mod+0.6);
         x.fillStyle=t.sub;x.font='bold '+Math.round(26*hs)+'px '+F;x.textAlign='left';
@@ -791,7 +838,7 @@ button.alt{background:transparent;color:var(--accent);border:1px solid var(--acc
 
   document.getElementById('pdf').onclick=async function(){
     if(!window.__cur&&!(await generate()))return;
-    var c=window.__cur;
+    var c=window.__cur;saveDb();
     if(!window.jspdf){msg.textContent='تعذر تحميل مكتبة PDF، تأكد من الإنترنت.';return}
     var per=8,doc=new window.jspdf.jsPDF({unit:'mm',format:'a4'}),pages=Math.ceil(c.sets.length/per);
     for(var p=0;p<pages;p++){
@@ -845,7 +892,7 @@ button.alt{background:transparent;color:var(--accent);border:1px solid var(--acc
     };
     window.addEventListener('message',function(e){if(e.data&&e.data.type==='dumbala-result')msg.textContent=e.data.msg});
   }
-  generate();
+  generate().then(function(ok){if(ok)saveDb()});
 })();
 <\/script>
 </body>
