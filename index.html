@@ -209,55 +209,125 @@ body.ns .menuBtn.l,body.ns #setsBtn,body.ns #modeLbl,body.ns #totalLbl,body.ns #
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ماسح الباركود</title>
 <style>
-:root{color-scheme:light dark;--bg:#eef1f4;--card:#fff;--ink:#14202b;--line:#c9d1d9;--main:#1d4e89;--ok:#18794e;--warn:#a15c00;--bad:#b4232c}
-@media (prefers-color-scheme:dark){:root{--bg:#10161d;--card:#1a232d;--ink:#e8edf2;--line:#35424f;--main:#3b7dc4}}
+:root{color-scheme:light dark;--bg:#f3f1ec;--card:#fff;--ink:#101a38;--mut:#69708a;--line:#e2d6b4;--main:#14234d;--gold:#b8902f;--hi:#f3d77a;--ok:#126b4a;--warn:#92580a;--bad:#a81f33}
+@media (prefers-color-scheme:dark){:root{--bg:#080e22;--card:#111a38;--ink:#f4efe0;--mut:#9aa3c0;--line:#4d4327;--main:#22356b;--gold:#d9b44a}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Geeza Pro",Tahoma,sans-serif}
 main{max-width:520px;margin:auto;padding:14px}
-button,select,input{font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
-button.on{background:var(--main);color:#fff;border-color:var(--main)}
+button,input{font:inherit;min-height:46px;padding:8px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink)}
+button{font-weight:bold}
+button.on{background:linear-gradient(135deg,var(--main),#0b1534);color:var(--hi);border-color:var(--gold)}
 .row{display:flex;gap:8px;margin-bottom:10px}
 .row>*{flex:1;min-width:0}
-.row>button{flex:0 0 auto}
-.tabs>button{flex:1}
-#reader{background:#000;border-radius:10px;overflow:hidden;margin-bottom:10px}
-#result{padding:16px;border-radius:10px;text-align:center;font-weight:bold;font-size:20px;background:var(--card);margin-bottom:10px;word-break:break-all}
+.row>button.fit{flex:0 0 auto}
+.tabs{padding:5px;border:1px solid var(--line);border-radius:18px;background:var(--card)}
+.tabs>button{border-color:transparent}
+#reader{background:#000;border-radius:18px;overflow:hidden;margin-bottom:10px}
+#reader:not(:empty){border:2px solid var(--gold)}
+#result{padding:16px;border:2px solid var(--gold);border-radius:18px;text-align:center;font-weight:bold;font-size:19px;background:var(--card);margin-bottom:10px;word-break:break-all}
 #result.ok{background:var(--ok);color:#fff}#result.warn{background:var(--warn);color:#fff}#result.bad{background:var(--bad);color:#fff}
-ol{padding:0;list-style:none}
-li{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);direction:ltr}
-li span{word-break:break-all}
-li button{padding:2px 10px}
+h2{font-size:21px;margin:22px 0 10px;padding-bottom:6px;border-bottom:2px solid var(--gold)}
+.file{background:var(--card);border:1px solid var(--line);border-radius:18px;margin-bottom:12px;overflow:hidden}
+.file.cur{border:2px solid var(--gold)}
+.head{display:flex;align-items:center;gap:10px;padding:12px;background:linear-gradient(135deg,var(--main),#0b1534);color:#fff;cursor:pointer}
+.head .ic{font-size:28px}
+.head .t{flex:1;min-width:0;word-break:break-word}
+.head b{display:block;color:var(--hi)}
+.head small{opacity:.85}
+.head button{background:transparent;color:var(--hi);border-color:var(--hi);min-height:40px}
+.body{padding:12px}
+.body .row>button{font-size:15px;padding:6px}
+button.danger{color:#d9364c}
+ol{padding:0;margin:0;list-style:none;max-height:320px;overflow-y:auto}
+li{display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid var(--line);direction:ltr}
+li i{font-style:normal;color:var(--gold);min-width:30px}
+li span{flex:1;word-break:break-all}
+li button{min-height:36px;padding:2px 12px;color:#d9364c}
+.empty{color:var(--mut);text-align:center;margin:6px 0}
+#ask{position:fixed;inset:0;z-index:50;background:rgba(5,10,25,.7);display:flex;align-items:center;justify-content:center;padding:20px}
+#ask[hidden]{display:none}
+#ask>div{width:100%;max-width:340px;background:var(--card);border:2px solid var(--gold);border-radius:20px;padding:18px;text-align:center}
+#askT{font-weight:bold;word-break:break-word}
+#askY{background:var(--bad);color:#fff}
+.group{margin-bottom:12px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px}
+.group>button{width:100%;margin:6px 0}
 </style>
 <style id="nocopy">*{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}input,textarea{-webkit-user-select:text!important;user-select:text!important;-webkit-touch-callout:default!important}</style>
 <script>['contextmenu','selectstart','copy','cut','dragstart'].forEach(function(n){document.addEventListener(n,function(e){var t=e.target;if(!(t&&t.closest&&t.closest('input,textarea')))e.preventDefault()},true)})<\/script>
 </head>
 <body>
 <main>
-<div class="row tabs"><button id="tAdd" class="on">مسح وحفظ</button><button id="tCheck">فحص</button></div>
-<div class="row"><select id="files" aria-label="الملف"></select><button id="del">حذف</button></div>
-<div class="row"><input id="name" placeholder="اسم ملف جديد"><button id="new">إنشاء ملف</button></div>
+<nav class="row tabs"><button id="nScan" class="on">📷 المسح</button><button id="nFiles">🗂️ ملفاتي</button><button id="nArc">🛡️ الاحتياطي</button></nav>
+<div id="pScan">
+<div class="row tabs"><button id="tAdd" class="on">💾 مسح وحفظ</button><button id="tCheck">🔍 فحص</button></div>
+<div id="reader"></div>
+<div id="fileReader" hidden></div>
+<div id="result" aria-live="assertive">شغّل الكاميرا أو اكتب الكود</div>
+<img id="pic" alt="صورة السيت" hidden style="width:100%;border-radius:18px;margin-bottom:10px">
+<div class="row"><button id="addPic" hidden>➕ صورة السيت لهذا الكود</button></div>
+<input id="setPhoto" type="file" accept="image/*" hidden>
 <div class="row"><button id="cam" class="on">تشغيل الكاميرا</button></div>
 <div class="row"><button id="shot">📷 تصوير الباركود</button><button id="pick">🖼️ من الاستوديو</button></div>
 <input id="photo" type="file" accept="image/*" capture="environment" hidden>
 <input id="gallery" type="file" accept="image/*" hidden>
-<div id="reader"></div>
-<div id="fileReader" hidden></div>
-<div id="result" aria-live="assertive">شغّل الكاميرا أو اكتب الكود</div>
-<img id="pic" alt="صورة السيت" hidden style="width:100%;border-radius:10px;margin-bottom:10px">
-<div class="row"><button id="addPic" hidden style="flex:1">➕ صورة السيت لهذا الكود</button></div>
-<input id="setPhoto" type="file" accept="image/*" hidden>
-<div class="row"><input id="manual" placeholder="كتابة الكود يدوياً" dir="ltr"><button id="go">إدخال</button></div>
-<div class="row"><strong id="count"></strong><button id="export">تنزيل الملف</button></div>
-<div class="row"><button id="backup" style="flex:1">حفظ نسخة احتياطية</button><button id="restore" style="flex:1">استرجاع نسخة</button></div>
+<div class="row"><input id="manual" placeholder="كتابة الكود يدوياً" dir="ltr"><button id="go" class="fit">إدخال</button></div>
+</div>
+<div id="pFiles" hidden>
+<h2>🗂️ ملفاتي</h2>
+<div class="row"><input id="name" placeholder="اسم ملف جديد"><button id="new" class="fit on">➕ إنشاء ملف</button></div>
+<div class="row"><button id="openAll">📂 فتح الكل</button><button id="closeAll">📁 إغلاق الكل</button></div>
+<div id="files"></div>
+</div>
+<div id="pArc" hidden>
+<h2>🛡️ الأرشيف الاحتياطي</h2>
+<p class="empty">كل كود تمسحه تنحفظ منه نسخة هنا، وحذفه من ملفاتك لا يمسحه من الأرشيف.</p>
+<div class="row"><button id="backAll" class="on">♻️ استرجاع كل المحذوف</button></div>
+<div id="arc"></div>
+<div class="row" style="margin-top:12px"><button id="backup">حفظ نسخة احتياطية</button><button id="restore">استرجاع نسخة</button></div>
 <input id="backupFile" type="file" accept=".json,application/json" hidden>
-<ol id="list"></ol>
+</div>
 </main>
+<div id="ask" hidden><div role="dialog" aria-modal="true"><p id="askT"></p><div class="row"><button id="askN">لا، إلغاء</button><button id="askY">نعم، احذف</button></div></div></div>
 <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"><\/script>
 <script>
 const $=id=>document.getElementById(id);
 let data={files:{'الجولة الأولى':[]},cur:'الجولة الأولى'};
 try{data=JSON.parse(localStorage.getItem('barcodes'))||data}catch(e){}
-let mode='add',scanner=null,last='',lastTime=0,audio,delArmed=0;
+let mode='add',scanner=null,last='',lastTime=0,audio;
+const opened=new Set([data.cur]);
+let arc=[];
+try{arc=JSON.parse(localStorage.getItem('barcodes_archive'))||[]}catch(e){}
+function keep(c,f){
+  if(arc.some(x=>x.c===c&&x.f===f))return;
+  arc.push({c,f,t:Date.now()});
+  try{localStorage.setItem('barcodes_archive',JSON.stringify(arc))}catch(e){show('تعذر حفظ النسخة الاحتياطية، نزّلها كملف','bad')}
+}
+const keepAll=()=>Object.entries(data.files).forEach(([f,l])=>l.forEach(c=>keep(c,f)));
+function bringBack(x){
+  if(find(x.c).length)return;
+  if(!Object.hasOwn(data.files,x.f))data.files[x.f]=[];
+  data.files[x.f].unshift(x.c);
+}
+function renderArc(){
+  const names=[...new Set(arc.map(x=>x.f))].reverse();
+  $('arc').replaceChildren(...names.map(f=>{
+    const items=arc.filter(x=>x.f===f),gone=items.filter(x=>!find(x.c).length).length;
+    const box=el('section',undefined,'group'),list=el('ol');
+    box.append(el('b','📁 '+f+' ('+items.length+' كود)'));
+    if(gone)box.append(btn('♻️ استرجاع الملف كاملاً ('+gone+' محذوف)',()=>{items.forEach(bringBack);opened.add(f);save();render();show('رجع الملف: '+f,'ok');page('Files')},'on'));
+    else box.append(el('p','✓ كل أكواده موجودة','empty'));
+    items.slice().reverse().forEach(x=>{
+      const li=el('li');
+      li.append(el('span',x.c),find(x.c).length?el('i','✓'):btn('♻️',()=>{bringBack(x);save();render()}));
+      list.append(li);
+    });
+    box.append(list);return box;
+  }));
+}
+function page(n){
+  for(const k of ['Scan','Files','Arc']){$('p'+k).hidden=k!==n;$('n'+k).className=k===n?'on':''}
+  scrollTo(0,0);
+}
 
 function save(){
   try{localStorage.setItem('barcodes',JSON.stringify(data))}
@@ -284,10 +354,7 @@ async function showPic(code){
   if($('addPic').hidden)return;
   try{const img=await pics('readonly',o=>o.get(code));if(img&&current===code){$('pic').src=img;$('pic').hidden=false}}catch(e){}
 }
-function dropPics(codes){
-  codes.filter(c=>!find(c).length).forEach(c=>pics('readwrite',o=>o.delete(c)).catch(()=>{}));
-  showPic('');
-}
+function dropPics(){showPic('')} /* الصور تبقى حتى يمكن استرجاع الكود */
 $('addPic').onclick=()=>$('setPhoto').click();
 $('setPhoto').onchange=async e=>{
   const file=e.target.files[0],code=current;e.target.value='';
@@ -310,29 +377,66 @@ function handle(code){
   }else if(where.length){
     show('مكرر! محفوظ في: '+where.join('، ')+' — '+code,'warn');beep(400);
   }else{
-    data.files[data.cur].unshift(code);save();render();
-    show('تم الحفظ — '+code,'ok');beep(900);
+    data.files[data.cur].unshift(code);keep(code,data.cur);opened.add(data.cur);save();render();
+    show('تم الحفظ في «'+data.cur+'» — '+code,'ok');beep(900);
   }
   showPic(code);
 }
 /* لا نعيد قراءة نفس الباركود ما دام أمام الكاميرا */
 function onScan(code){
+  if($('pScan').hidden)return;
   const now=Date.now(),same=code===last&&now-lastTime<2000;
   last=code;lastTime=now;
   if(!same)handle(code);
 }
-function render(){
-  $('files').replaceChildren(...Object.keys(data.files).map(f=>new Option(f+' ('+data.files[f].length+')',f,false,f===data.cur)));
-  const codes=data.files[data.cur];
-  $('count').textContent='عدد الأكواد: '+codes.length;
-  $('list').replaceChildren(...codes.map((c,i)=>{
-    const li=document.createElement('li'),s=document.createElement('span'),b=document.createElement('button');
-    s.textContent=(codes.length-i)+'. '+c;b.textContent='✕';b.setAttribute('aria-label','حذف الكود');
-    b.onclick=()=>{codes.splice(i,1);save();render();dropPics([c])};
-    s.onclick=()=>{show(c);showPic(c);scrollTo(0,0)};
-    li.append(s,b);return li;
-  }));
+function el(tag,text,cls){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e}
+function btn(text,fn,cls){const b=el('button',text,cls);b.onclick=fn;return b}
+function toggle(f){opened.has(f)?opened.delete(f):opened.add(f);render()}
+function exportFile(f){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([data.files[f].join('\r\n')],{type:'text/plain'}));
+  a.download=f+'.txt';a.click();
 }
+/* الحذف يحتاج ضغطتين */
+function ask(text,yes){
+  $('askT').textContent=text;$('ask').hidden=false;
+  $('askN').onclick=()=>{$('ask').hidden=true};
+  $('askY').onclick=()=>{$('ask').hidden=true;yes()};
+}
+function removeFile(f){
+  const old=data.files[f];delete data.files[f];opened.delete(f);
+  if(!Object.keys(data.files).length)data.files['الجولة الأولى']=[];
+  if(!Object.hasOwn(data.files,data.cur))data.cur=Object.keys(data.files)[0];
+  save();render();dropPics(old);show('تم حذف الملف: '+f);
+}
+function card(f){
+  const codes=data.files[f],open=opened.has(f),cur=f===data.cur;
+  const box=el('section',undefined,'file'+(cur?' cur':'')),head=el('div',undefined,'head'),t=el('div',undefined,'t');
+  t.append(el('b',f),el('small',codes.length+' كود'+(cur?' • الحفظ هنا ✓':'')));
+  const tg=btn(open?'إغلاق ▲':'فتح ▼');tg.setAttribute('aria-expanded',open);
+  head.append(el('span',open?'📂':'📁','ic'),t,tg);head.onclick=()=>toggle(f);
+  box.append(head);
+  if(!open)return box;
+  const body=el('div',undefined,'body'),acts=el('div',undefined,'row'),list=el('ol');
+  acts.append(
+    btn(cur?'✓ ملف الحفظ':'احفظ هنا',()=>{data.cur=f;save();render()},cur?'on':''),
+    btn('⬇️ تنزيل',()=>exportFile(f)),
+    btn('🗑️ حذف',()=>ask('حذف الملف «'+f+'» وكل أكواده ('+codes.length+')؟',()=>removeFile(f)),'danger'));
+  codes.forEach((c,i)=>{
+    const li=el('li'),s=el('span',c);
+    s.onclick=()=>{page('Scan');show(c);showPic(c);$('result').scrollIntoView({block:'center'})};
+    const x=btn('✕',()=>ask('حذف هذا الكود؟ '+c,()=>{codes.splice(i,1);save();render();dropPics([c])}));x.setAttribute('aria-label','حذف الكود');
+    li.append(el('i',codes.length-i),s,x);list.append(li);
+  });
+  body.append(acts,codes.length?list:el('p','الملف فارغ. امسح باركود ليُحفظ هنا','empty'));
+  box.append(body);return box;
+}
+function render(){$('files').replaceChildren(...Object.keys(data.files).map(card));renderArc()}
+$('nScan').onclick=()=>page('Scan');
+$('nFiles').onclick=()=>page('Files');
+$('nArc').onclick=()=>page('Arc');
+$('backAll').onclick=()=>{arc.forEach(bringBack);save();render();show('تم استرجاع المحذوف','ok')};
+keepAll();
 function setMode(m){
   mode=m;last='';
   $('tAdd').className=m==='add'?'on':'';$('tCheck').className=m==='check'?'on':'';
@@ -340,25 +444,17 @@ function setMode(m){
 }
 $('tAdd').onclick=()=>setMode('add');
 $('tCheck').onclick=()=>setMode('check');
-$('files').onchange=e=>{data.cur=e.target.value;save();render()};
 $('new').onclick=()=>{
-  const n=$('name').value.trim()||'ملف '+(Object.keys(data.files).length+1);
+  let k=Object.keys(data.files).length+1;
+  while(Object.hasOwn(data.files,'ملف '+k))k++;
+  const n=$('name').value.trim()||'ملف '+k;
   if(Object.hasOwn(data.files,n))return show('يوجد ملف بهذا الاسم','warn');
-  data.files[n]=[];data.cur=n;$('name').value='';save();render();show('تم إنشاء: '+n,'ok');
+  data.files[n]=[];data.cur=n;opened.add(n);$('name').value='';save();render();show('تم إنشاء: '+n,'ok');
 };
-$('del').onclick=()=>{
-  if(Date.now()-delArmed>3000){delArmed=Date.now();return show('اضغط حذف مرة ثانية لحذف: '+data.cur,'bad')}
-  delArmed=0;const old=data.files[data.cur];delete data.files[data.cur];
-  if(!Object.keys(data.files).length)data.files['الجولة الأولى']=[];
-  data.cur=Object.keys(data.files)[0];save();render();dropPics(old);show('تم حذف الملف');
-};
+$('openAll').onclick=()=>{Object.keys(data.files).forEach(f=>opened.add(f));render()};
+$('closeAll').onclick=()=>{opened.clear();render()};
 $('go').onclick=()=>{unlock();handle($('manual').value);$('manual').value=''};
 $('manual').onkeydown=e=>{if(e.key==='Enter')$('go').click()};
-$('export').onclick=()=>{
-  const a=document.createElement('a');
-  a.href=URL.createObjectURL(new Blob([data.files[data.cur].join('\r\n')],{type:'text/plain'}));
-  a.download=data.cur+'.txt';a.click();
-};
 $('cam').onclick=async()=>{
   unlock();$('cam').disabled=true;
   try{
@@ -386,9 +482,9 @@ navigator.storage?.persist?.();
 $('backup').onclick=async()=>{
   try{
     const images={};
-    for(const c of new Set(Object.values(data.files).flat())){const v=await pics('readonly',o=>o.get(c));if(v)images[c]=v}
+    for(const c of new Set([...Object.values(data.files).flat(),...arc.map(x=>x.c)])){const v=await pics('readonly',o=>o.get(c));if(v)images[c]=v}
     const a=document.createElement('a');
-    a.href=URL.createObjectURL(new Blob([JSON.stringify({data,images})],{type:'application/json'}));
+    a.href=URL.createObjectURL(new Blob([JSON.stringify({data,images,arc})],{type:'application/json'}));
     a.download='barcodes-backup.json';a.click();
   }catch(e){show('تعذر عمل النسخة','bad')}
 };
@@ -402,6 +498,7 @@ $('backupFile').onchange=async e=>{
     /* ندمج مع الموجود ولا نمسح شيئاً */
     for(const [name,codes] of Object.entries(b.data.files))
       data.files[name]=[...new Set([...(Object.hasOwn(data.files,name)?data.files[name]:[]),...codes.map(String)])];
+    (b.arc||[]).forEach(x=>keep(String(x.c),String(x.f)));keepAll();
     save();render();
     for(const [c,v] of Object.entries(b.images||{}))await pics('readwrite',o=>o.put(v,c));
     show('تم استرجاع النسخة','ok');
@@ -409,7 +506,7 @@ $('backupFile').onchange=async e=>{
 };
 render();
 <\/script>
-<script>setMode('check');$('cam').click();document.addEventListener('pointerdown',unlock,{once:true})<\/script>
+<script>setMode('add');$('cam').click();document.addEventListener('pointerdown',unlock,{once:true})<\/script>
 </body>
 </html>
 </script>
