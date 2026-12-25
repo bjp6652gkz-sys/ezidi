@@ -155,6 +155,7 @@ body.ns .menuBtn.l,body.ns #setsBtn,body.ns #modeLbl,body.ns #totalLbl,body.ns #
 </div>
 <div class="drawer" id="drawer">
   <h3>⚙️ القائمة</h3>
+    <button class="full" style="margin:0 0 6px;background:#15803d" onclick="openMenu(false);liveScan(showExists)">✅ هل السيت موجود؟ (مسح الباركود)</button>
     <button class="full" style="margin:0 0 6px" onclick="openMenu(false);liveScan()">📷 فحص السيت الرابح (مسح مباشر)</button>
     <label style="display:block;width:100%;margin:0 0 6px;padding:12px;border-radius:12px;background:#f59e0b;color:#111;font-weight:800;cursor:pointer;text-align:center">🖼️ فحص من صورة الباركود<input type="file" accept="image/*" style="display:none" onclick="stopAuto();openMenu(false)" onchange="checkWin(this)"></label>
   <button class="full" style="margin:0 0 6px" onclick="openHist(true)">📜 الجولات السابقة</button>
@@ -1561,13 +1562,28 @@ function showWin(text){
   winBox('<p>'+head+'</p><b>سيت '+n+' — الكود: <span dir="ltr">'+code+'</span></b><div dir="ltr" style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:10px">'
     +nums.map(function(v){return '<span style="padding:10px 0;border:3px solid #000;border-radius:10px;font-weight:800;color:#000;background:'+(drawn.indexOf(v)<0?'#fff':'#4ade80')+'">'+v+'</span>'}).join('')+'</div>');
 }
+/* يبحث في ملفات الماسح وفي سيتات المولّد على هذا الجهاز */
+function showExists(text){
+  var files={},db={};
+  try{files=JSON.parse(localStorage.getItem('barcodes')).files||{}}catch(e){}
+  try{db=JSON.parse(localStorage.getItem('dmb-qr-v1'))||{}}catch(e){}
+  var where=Object.keys(files).filter(function(f){return files[f].indexOf(text)>-1});
+  var cm=text.match(/كود: (\w+)/),ns=text.match(/سيت (\d+)/),code=cm?cm[1]:text,r=db[code];
+  var gen=!!r&&(!ns||r.n===+ns[1]),found=gen||where.length>0;
+  var h='<p style="color:'+(found?'#16a34a':'#dc2626')+'">'+(found?'✅ السيت موجود':'❌ السيت غير موجود')+'</p>';
+  if(ns||gen)h+='<b>سيت '+(ns?ns[1]:r.n)+'</b><br>';
+  h+='<b dir="ltr" style="word-break:break-all">'+esc(code)+'</b>';
+  if(gen)h+='<div class="hint">من السيتات المولّدة على هذا الجهاز</div>';
+  if(where.length)h+='<div class="hint">محفوظ في: '+esc(where.join('، '))+'</div>';
+  winBox(h);
+}
 var camStream=null,camTry=0;
 function stopCam(){
   camTry++;
   if(camStream){camStream.getTracks().forEach(function(t){t.stop()});camStream=null}
   var o=document.getElementById('camOv');if(o)o.remove();
 }
-function liveScan(){
+function liveScan(done){
   stopAuto();stopCam();
   if(!window.jsQR){winBox('<b>تعذر تحميل قارئ الباركود، تأكد من الإنترنت.</b>');return}
   var fail=function(){stopCam();winBox('<b>ما قدرت أفتح الكاميرا. اسمح بالكاميرا، أو استعمل «فحص من صورة الباركود».</b>')};
@@ -1581,7 +1597,7 @@ function liveScan(){
     if(v.videoWidth){
       c.width=v.videoWidth;c.height=v.videoHeight;x.drawImage(v,0,0);
       var hit=jsQR(x.getImageData(0,0,c.width,c.height).data,c.width,c.height);
-      if(hit&&hit.data){stopCam();showWin(hit.data.trim());return}
+      if(hit&&hit.data){stopCam();(done||showWin)(hit.data.trim());return}
     }
     setTimeout(tick,200);
   }
