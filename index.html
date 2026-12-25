@@ -251,6 +251,8 @@ li button{min-height:36px;padding:2px 12px;color:#d9364c}
 #askY{background:var(--bad);color:#fff}
 .group{margin-bottom:12px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px}
 .group>button{width:100%;margin:6px 0}
+.group input[type=checkbox]{width:24px;height:24px;min-height:0;flex:0 0 auto;accent-color:var(--gold)}
+label.all{display:flex;align-items:center;gap:10px;font-weight:bold}
 </style>
 <style id="nocopy">*{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}input,textarea{-webkit-user-select:text!important;user-select:text!important;-webkit-touch-callout:default!important}</style>
 <script>['contextmenu','selectstart','copy','cut','dragstart'].forEach(function(n){document.addEventListener(n,function(e){var t=e.target;if(!(t&&t.closest&&t.closest('input,textarea')))e.preventDefault()},true)})<\/script>
@@ -282,6 +284,9 @@ li button{min-height:36px;padding:2px 12px;color:#d9364c}
 <h2>🛡️ الأرشيف الاحتياطي</h2>
 <p class="empty">كل كود تمسحه تنحفظ منه نسخة هنا، وحذفه من ملفاتك لا يمسحه من الأرشيف.</p>
 <div class="row"><button id="backAll" class="on">♻️ استرجاع كل المحذوف</button></div>
+<div class="row"><button id="selAll">☑️ تحديد الكل</button><button id="selNone">إلغاء التحديد</button></div>
+<div class="row"><button id="selBack" class="on">♻️ استرجاع المحدد</button><button id="selSave">⬇️ حفظ المحدد بملف</button></div>
+<div class="row"><button id="selDel" class="danger">🗑️ حذف المحدد</button></div>
 <div id="arc"></div>
 <div class="row" style="margin-top:12px"><button id="backup">حفظ نسخة احتياطية</button><button id="restore">استرجاع نسخة</button></div>
 <input id="backupFile" type="file" accept=".json,application/json" hidden>
@@ -308,17 +313,32 @@ function bringBack(x){
   if(!Object.hasOwn(data.files,x.f))data.files[x.f]=[];
   data.files[x.f].unshift(x.c);
 }
+const sel=new Set();
+const key=x=>JSON.stringify([x.f,x.c]);
+const picked=()=>arc.filter(x=>sel.has(key(x)));
+function check(on,change,label){
+  const c=el('input');c.type='checkbox';c.checked=on;c.setAttribute('aria-label',label);
+  c.onchange=()=>{change(c.checked);renderArc()};return c;
+}
+const mark=(x,on)=>on?sel.add(key(x)):sel.delete(key(x));
 function renderArc(){
+  const n=picked().length;
+  $('selBack').textContent='♻️ استرجاع المحدد ('+n+')';
+  $('selSave').textContent='⬇️ حفظ المحدد ('+n+')';
+  $('selDel').textContent='🗑️ حذف المحدد ('+n+')';
+  $('selBack').disabled=$('selSave').disabled=$('selDel').disabled=!n;
   const names=[...new Set(arc.map(x=>x.f))].reverse();
   $('arc').replaceChildren(...names.map(f=>{
     const items=arc.filter(x=>x.f===f),gone=items.filter(x=>!find(x.c).length).length;
     const box=el('section',undefined,'group'),list=el('ol');
-    box.append(el('b','📁 '+f+' ('+items.length+' كود)'));
+    const all=el('label',undefined,'all');
+    all.append(check(items.every(x=>sel.has(key(x))),on=>items.forEach(x=>mark(x,on)),'تحديد الملف '+f),el('span','📁 '+f+' ('+items.length+' كود)'));
+    box.append(all);
     if(gone)box.append(btn('♻️ استرجاع الملف كاملاً ('+gone+' محذوف)',()=>{items.forEach(bringBack);opened.add(f);save();render();show('رجع الملف: '+f,'ok');page('Files')},'on'));
     else box.append(el('p','✓ كل أكواده موجودة','empty'));
     items.slice().reverse().forEach(x=>{
       const li=el('li');
-      li.append(el('span',x.c),find(x.c).length?el('i','✓'):btn('♻️',()=>{bringBack(x);save();render()}));
+      li.append(check(sel.has(key(x)),on=>mark(x,on),'تحديد '+x.c),el('span',x.c),find(x.c).length?el('i','✓'):btn('♻️',()=>{bringBack(x);save();render()}));
       list.append(li);
     });
     box.append(list);return box;
@@ -404,7 +424,7 @@ function ask(text,yes){
   $('askY').onclick=()=>{$('ask').hidden=true;yes()};
 }
 function removeFile(f){
-  const old=data.files[f];delete data.files[f];opened.delete(f);
+  const old=data.files[f];old.forEach(c=>keep(c,f));delete data.files[f];opened.delete(f);
   if(!Object.keys(data.files).length)data.files['الجولة الأولى']=[];
   if(!Object.hasOwn(data.files,data.cur))data.cur=Object.keys(data.files)[0];
   save();render();dropPics(old);show('تم حذف الملف: '+f);
@@ -425,7 +445,7 @@ function card(f){
   codes.forEach((c,i)=>{
     const li=el('li'),s=el('span',c);
     s.onclick=()=>{page('Scan');show(c);showPic(c);$('result').scrollIntoView({block:'center'})};
-    const x=btn('✕',()=>ask('حذف هذا الكود؟ '+c,()=>{codes.splice(i,1);save();render();dropPics([c])}));x.setAttribute('aria-label','حذف الكود');
+    const x=btn('✕',()=>ask('حذف هذا الكود؟ '+c,()=>{keep(c,f);codes.splice(i,1);save();render();dropPics([c])}));x.setAttribute('aria-label','حذف الكود');
     li.append(el('i',codes.length-i),s,x);list.append(li);
   });
   body.append(acts,codes.length?list:el('p','الملف فارغ. امسح باركود ليُحفظ هنا','empty'));
@@ -435,8 +455,23 @@ function render(){$('files').replaceChildren(...Object.keys(data.files).map(card
 $('nScan').onclick=()=>page('Scan');
 $('nFiles').onclick=()=>page('Files');
 $('nArc').onclick=()=>page('Arc');
+$('selAll').onclick=()=>{arc.forEach(x=>mark(x,true));renderArc()};
+$('selNone').onclick=()=>{sel.clear();renderArc()};
+$('selBack').onclick=()=>{picked().forEach(x=>{bringBack(x);opened.add(x.f)});sel.clear();save();render();show('تم استرجاع المحدد','ok');page('Files')};
+$('selSave').onclick=()=>{
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([picked().map(x=>x.c+'\t'+x.f).join('\r\n')],{type:'text/plain'}));
+  a.download='أكواد-محددة.txt';a.click();
+};
+$('selDel').onclick=()=>ask('حذف '+picked().length+' كود من الاحتياطي نهائياً؟ لا يمكن استرجاعها منه بعد ذلك',()=>{
+  const out=picked().map(x=>x.c);
+  arc=arc.filter(x=>!sel.has(key(x)));sel.clear();
+  try{localStorage.setItem('barcodes_archive',JSON.stringify(arc))}catch(e){}
+  out.filter(c=>!find(c).length&&!arc.some(x=>x.c===c)).forEach(c=>pics('readwrite',o=>o.delete(c)).catch(()=>{}));
+  renderArc();show('تم الحذف من الاحتياطي','ok');
+});
 $('backAll').onclick=()=>{arc.forEach(bringBack);save();render();show('تم استرجاع المحذوف','ok')};
-keepAll();
+try{if(localStorage.getItem('barcodes_archive')===null)keepAll()}catch(e){}
 function setMode(m){
   mode=m;last='';
   $('tAdd').className=m==='add'?'on':'';$('tCheck').className=m==='check'?'on':'';
