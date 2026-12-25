@@ -1563,18 +1563,18 @@ function showWin(text){
     +nums.map(function(v){return '<span style="padding:10px 0;border:3px solid #000;border-radius:10px;font-weight:800;color:#000;background:'+(drawn.indexOf(v)<0?'#fff':'#4ade80')+'">'+v+'</span>'}).join('')+'</div>');
 }
 /* يبحث في ملفات الماسح وفي سيتات المولّد على هذا الجهاز */
+/* «موجود» فقط إذا كان محفوظاً في ملفات الماسح (ملفاتي). السيتات المولّدة لا تُحسب */
+function codeOf(t){var m=String(t).match(/كود:\s*(\w+)/);return (m?m[1]:String(t).trim()).toUpperCase()}
 function showExists(text){
-  var files={},db={};
+  var files={};
   try{files=JSON.parse(localStorage.getItem('barcodes')).files||{}}catch(e){}
-  try{db=JSON.parse(localStorage.getItem('dmb-qr-v1'))||{}}catch(e){}
-  var where=Object.keys(files).filter(function(f){return files[f].indexOf(text)>-1});
-  var cm=text.match(/كود: (\w+)/),ns=text.match(/سيت (\d+)/),code=cm?cm[1]:text,r=db[code];
-  var gen=!!r&&(!ns||r.n===+ns[1]),found=gen||where.length>0;
+  var code=codeOf(text),ns=text.match(/سيت (\d+)/);
+  var where=Object.keys(files).filter(function(f){return files[f].some(function(x){return codeOf(x)===code})});
+  var found=where.length>0;
   var h='<p style="color:'+(found?'#16a34a':'#dc2626')+'">'+(found?'✅ السيت موجود':'❌ السيت غير موجود')+'</p>';
-  if(ns||gen)h+='<b>سيت '+(ns?ns[1]:r.n)+'</b><br>';
+  if(ns)h+='<b>سيت '+ns[1]+'</b><br>';
   h+='<b dir="ltr" style="word-break:break-all">'+esc(code)+'</b>';
-  if(gen)h+='<div class="hint">من السيتات المولّدة على هذا الجهاز</div>';
-  if(where.length)h+='<div class="hint">محفوظ في: '+esc(where.join('، '))+'</div>';
+  h+='<div class="hint">'+(found?'محفوظ في: '+esc(where.join('، ')):'غير محفوظ في ملفاتك')+'</div>';
   winBox(h);
 }
 var camStream=null,camTry=0;
