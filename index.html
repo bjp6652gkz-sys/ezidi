@@ -1626,5 +1626,250 @@ function checkWin(inp){
   im.src=url;
 }
 </script>
+<style>
+#authOv{position:fixed;inset:0;z-index:9999;background:var(--bg);color:var(--ink);display:flex;overflow-y:auto;padding:calc(env(safe-area-inset-top,0px) + 20px) 20px 20px}
+#authOv[hidden],#smsOv[hidden]{display:none}
+#smsOv{position:fixed;inset:0;z-index:10000;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;justify-content:center;gap:10px;padding:20px}
+#smsOv>*{width:100%;max-width:360px;margin-inline:auto;flex:none;text-align:center}
+#authOv form{margin:auto;width:100%;max-width:360px;display:flex;flex-direction:column;gap:10px}
+#authOv input{flex:none;width:100%}
+#authMsg{min-height:24px;text-align:center;font-weight:700;color:var(--acc)}
+</style>
+<div id="authOv">
+  <form id="authForm">
+    <h1 style="padding:0">🎉 لعبة الدمبلة</h1>
+    <div class="seg"><button type="button" id="tabIn" class="on">تسجيل الدخول</button><button type="button" id="tabUp">إنشاء حساب</button></div>
+    <input id="auPhone" type="tel" inputmode="tel" autocomplete="username" placeholder="رقم الهاتف: 07XXXXXXXXX" dir="ltr">
+    <input id="auPass" type="password" autocomplete="current-password" placeholder="كلمة المرور (6 أحرف أو أكثر)">
+    <input id="auPass2" type="password" autocomplete="new-password" placeholder="أعد كتابة كلمة المرور" hidden>
+    <button id="auGo" type="submit">دخول</button>
+    <button type="button" class="sec" id="auForgot">نسيت كلمة المرور؟</button>
+    <div id="authMsg" role="status">جارٍ التحميل…</div>
+    <button type="button" class="sec" id="auSkip" hidden>تجربة بدون حساب</button>
+  </form>
+</div>
+<div id="smsOv" hidden>
+  <h3 id="smsTitle"></h3>
+  <input id="smsPhone" type="tel" inputmode="tel" placeholder="رقم الهاتف: 07XXXXXXXXX" dir="ltr">
+  <button id="smsSend">أرسل الرمز</button>
+  <input id="smsCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="رمز التأكيد (6 أرقام)" dir="ltr">
+  <input id="smsPass" type="password" autocomplete="new-password" placeholder="كلمة المرور الجديدة">
+  <button id="smsOk">تأكيد</button>
+  <div id="smsMsg" role="status"></div>
+  <button class="sec" id="smsClose">إلغاء</button>
+  <div id="recap"></div>
+</div>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script>
+(function(){
+/* ▼▼▼ ضع إعدادات مشروعك من Firebase هنا ▼▼▼ */
+var CONFIG={
+  apiKey:"AIzaSyC1ARSk6lsLJrVorAo1fVhDKSj3djXsclc",
+  authDomain:"dumbala-28260.firebaseapp.com",
+  projectId:"dumbala-28260",
+  appId:"1:770376061708:web:481e98e770ee19a0e56f29"
+};
+/* ▲▲▲ */
+var KEYS=['dmbla','dmbla_bgs','dmbla_game','dmbla_rounds','barcodes','barcodes_archive','dmb-qr-v1'];
+var OWNER='dmb_owner',BASE='dmb_base',SIZE=200000;
+var $=function(i){return document.getElementById(i)};
+var isUp=false,uid=null,ref=null,ready=false,running=null,timer=null,base={};
+function msg(t){$('authMsg').textContent=t}
+function get(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function set(k,v){v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}
+function sig(v){
+  if(v===null)return'';
+  v=v.replace(/"ts":\d+,?/g,'');
+  var h=5381;for(var i=0;i<v.length;i++)h=(h*33^v.charCodeAt(i))>>>0;
+  return v.length+':'+h;
+}
+function saveBase(){set(BASE,JSON.stringify(base))}
+function clearLocal(){KEYS.forEach(function(k){set(k,null)});set(OWNER,null);set(BASE,null);base={}}
+/* يمنع اللعبة من الكتابة فوق البيانات قبل إعادة التحميل */
+function reload(){window.saveGame=function(){};window.cloudFlush=function(){};location.reload()}
+
+function upload(k,v){
+  var b=firebase.firestore().batch(),n=v===null?0:Math.max(1,Math.ceil(v.length/SIZE));
+  for(var i=0;i<n;i++)b.set(ref.doc(k+'~'+i),{d:v.slice(i*SIZE,(i+1)*SIZE)});
+  b.set(ref.doc(k),{n:n,at:Date.now()});
+  return b.commit().then(function(){base[k]=sig(v);saveBase()});
+}
+function push(){
+  if(!ready)return Promise.reject(new Error('not-ready'));
+  if(running)return running.then(push);
+  var jobs=KEYS.filter(function(k){return sig(get(k))!==(base[k]||'')}).map(function(k){return upload(k,get(k))});
+  if(!jobs.length)return Promise.resolve();
+  running=Promise.all(jobs).then(function(){running=null},function(e){running=null;throw e});
+  return running;
+}
+function pull(){
+  return ref.get({source:'server'}).then(function(q){
+    var docs={},changed=false,mine=get(OWNER)===uid;
+    q.forEach(function(x){docs[x.id]=x.data()});
+    try{base=mine?JSON.parse(get(BASE)||'{}'):{}}catch(e){base={}}
+    if(!mine&&get(OWNER)){clearLocal();changed=true}
+    KEYS.forEach(function(k){
+      var m=docs[k],local=get(k);
+      if(!m)return;                                   /* غير موجود بالسحابة: يُرفع لاحقاً */
+      if(mine&&sig(local)!==(base[k]||''))return;     /* تغيّر على هذا الجهاز: يُرفع */
+      var v=null;
+      if(m.n){v='';for(var i=0;i<m.n;i++)v+=docs[k+'~'+i].d}
+      if(sig(v)!==sig(local)){set(k,v);changed=true}
+      base[k]=sig(v);
+    });
+    set(OWNER,uid);saveBase();
+    return changed;
+  });
+}
+function start(){
+  pull().then(function(changed){
+    if(changed){reload();return}
+    ready=true;$('authOv').hidden=true;
+    push().catch(function(){});
+    clearInterval(timer);timer=setInterval(function(){push().catch(function(){})},3000);
+  }).catch(function(){
+    if(get(OWNER)===uid){$('authOv').hidden=true}       /* بدون إنترنت: نلعب من بيانات الجهاز */
+    else msg('تعذّر جلب بياناتك. تأكد من الإنترنت، سنعيد المحاولة…');
+    setTimeout(function(){if(uid&&!ready)start()},8000);
+  });
+}
+function phoneId(p){
+  p=p.replace(/[٠-٩]/g,function(c){return'٠١٢٣٤٥٦٧٨٩'.indexOf(c)})
+     .replace(/[۰-۹]/g,function(c){return'۰۱۲۳۴۵۶۷۸۹'.indexOf(c)})
+     .replace(/\D/g,'').replace(/^00/,'');
+  if(/^07\d{9}$/.test(p))p='964'+p.slice(1);
+  else if(/^7\d{9}$/.test(p))p='964'+p;
+  return p.length>=10&&p.length<=15?p+'@phone.dumbala.app':null;
+}
+function tab(up){
+  isUp=up;$('tabUp').classList.toggle('on',up);$('tabIn').classList.toggle('on',!up);
+  $('auPass2').hidden=!up;$('auGo').textContent=up?'إنشاء الحساب':'دخول';msg('');
+}
+function logoutButton(){
+  var b=document.createElement('button');b.className='sec full';b.textContent='🚪 تسجيل الخروج';
+  b.onclick=function(){
+    askConfirm('تسجيل الخروج؟ بياناتك تبقى محفوظة بحسابك.',function(){
+      saveGame();
+      var slow=new Promise(function(_,no){setTimeout(no,8000)});
+      Promise.race([push(),slow]).then(function(){
+        clearInterval(timer);ready=false;
+        return firebase.auth().signOut().then(function(){clearLocal();reload()});
+      }).catch(function(){winBox('<b>ما قدرنا نحفظ آخر التغييرات. اتصل بالإنترنت ثم سجّل الخروج.</b>')});
+    });
+  };
+  $('drawer').appendChild(b);
+}
+
+/* ===== رمز SMS: تأكيد الرقم + نسيت كلمة المرور ===== */
+var sms={mode:'',conf:null,ver:null,app:null};
+function note(t){$('smsMsg').textContent=t}
+function smsErr(e){
+  note({'auth/invalid-verification-code':'الرمز غير صحيح.',
+    'auth/code-expired':'انتهت صلاحية الرمز، أرسل رمزاً جديداً.',
+    'auth/too-many-requests':'محاولات كثيرة، انتظر قليلاً.',
+    'auth/billing-not-enabled':'إرسال الرسائل يحتاج تفعيل خطة Blaze في Firebase.',
+    'auth/operation-not-allowed':'فعّل الدخول بالهاتف واسمح بدولة الرقم في Firebase.',
+    'auth/credential-already-in-use':'هذا الرقم مربوط بحساب آخر.'}[e.code]||'تعذّرت العملية ('+(e.code||e.message)+')');
+}
+function openSms(mode){
+  sms.mode=mode;sms.conf=null;note('');
+  var link=mode==='link';
+  $('smsTitle').textContent=link?'أكّد رقمك حتى تقدر تسترجع كلمة المرور':'نسيت كلمة المرور';
+  $('smsPhone').value=link?'+'+firebase.auth().currentUser.email.split('@')[0]:$('auPhone').value;
+  $('smsPhone').readOnly=link;
+  $('smsPass').hidden=link;$('smsPass').value='';$('smsCode').value='';
+  $('smsCode').hidden=$('smsOk').hidden=true;
+  $('smsClose').textContent=link?'لاحقاً':'إلغاء';
+  $('smsOv').hidden=false;
+}
+function closeSms(){$('smsOv').hidden=true}
+function resetAuth(){
+  if(!sms.app)sms.app=firebase.initializeApp(CONFIG,'reset');   /* منفصل حتى لا يتأثر الدخول الحالي */
+  var a=sms.app.auth();a.languageCode='ar';return a;
+}
+$('smsClose').onclick=closeSms;
+$('auForgot').onclick=function(){
+  if(!window.firebase||!firebase.apps.length){msg('أضف إعدادات Firebase أولاً.');return}
+  openSms('reset');
+};
+$('smsSend').onclick=function(){
+  var id=phoneId($('smsPhone').value);
+  if(!id){note('اكتب رقم هاتف صحيح.');return}
+  var num='+'+id.split('@')[0],link=sms.mode==='link';
+  note('جارٍ الإرسال…');$('smsSend').disabled=true;
+  var a=link?firebase.auth():resetAuth();a.languageCode='ar';
+  var go=a.setPersistence(link?'local':'none').then(function(){
+    if(sms.ver)sms.ver.clear();
+    $('recap').innerHTML='<div></div>';
+    sms.ver=new firebase.auth.RecaptchaVerifier($('recap').firstChild,{size:'invisible'},link?firebase.app():sms.app);
+    return link?a.currentUser.linkWithPhoneNumber(num,sms.ver):a.signInWithPhoneNumber(num,sms.ver);
+  });
+  go.then(function(c){sms.conf=c;$('smsCode').hidden=$('smsOk').hidden=false;note('وصلك رمز برسالة، اكتبه هنا.')})
+    .catch(smsErr).then(function(){$('smsSend').disabled=false});
+};
+$('smsOk').onclick=function(){
+  var code=$('smsCode').value.trim(),pw=$('smsPass').value,link=sms.mode==='link';
+  if(!sms.conf)return;
+  if(!link&&pw.length<6){note('كلمة المرور الجديدة 6 أحرف على الأقل.');return}
+  note('لحظة…');$('smsOk').disabled=true;
+  var done=sms.conf.confirm(code).then(function(r){
+    if(link){closeSms();var b=$('linkBtn');if(b)b.remove();return}
+    var u=r.user,has=u.providerData.some(function(p){return p.providerId==='password'});
+    if(!has){
+      var drop=r.additionalUserInfo&&r.additionalUserInfo.isNewUser?u.delete():resetAuth().signOut();
+      return drop.then(function(){note('ماكو حساب مؤكَّد بهذا الرقم.')});
+    }
+    var email=u.email;
+    return u.updatePassword(pw).then(function(){return resetAuth().signOut()}).then(function(){
+      closeSms();return firebase.auth().signInWithEmailAndPassword(email,pw);
+    });
+  });
+  done.catch(smsErr).then(function(){$('smsOk').disabled=false});
+};
+function offerLink(u){
+  var old=$('linkBtn');if(old)old.remove();
+  if(u.providerData.some(function(p){return p.providerId==='phone'}))return;
+  var b=document.createElement('button');b.id='linkBtn';b.className='sec full';
+  b.textContent='📱 تأكيد رقم الهاتف';b.onclick=function(){openMenu(false);openSms('link')};
+  $('drawer').appendChild(b);
+  if(isUp)openSms('link');
+}
+
+$('tabIn').onclick=function(){tab(false)};
+$('tabUp').onclick=function(){tab(true)};
+$('auSkip').onclick=function(){$('authOv').hidden=true};
+$('authForm').onsubmit=function(e){
+  e.preventDefault();
+  if(!window.firebase||!firebase.apps.length){msg('أضف إعدادات Firebase أولاً.');return}
+  var id=phoneId($('auPhone').value),pw=$('auPass').value;
+  if(!id){msg('اكتب رقم هاتف صحيح.');return}
+  if(pw.length<6){msg('كلمة المرور 6 أحرف على الأقل.');return}
+  if(isUp&&pw!==$('auPass2').value){msg('كلمتا المرور غير متطابقتين.');return}
+  msg('لحظة…');$('auGo').disabled=true;
+  var a=firebase.auth();
+  (isUp?a.createUserWithEmailAndPassword(id,pw):a.signInWithEmailAndPassword(id,pw)).catch(function(er){
+    msg({'auth/email-already-in-use':'هذا الرقم عنده حساب، سجّل الدخول.',
+      'auth/invalid-credential':'الرقم أو كلمة المرور غير صحيحة.',
+      'auth/too-many-requests':'محاولات كثيرة، انتظر قليلاً.',
+      'auth/network-request-failed':'لا يوجد اتصال بالإنترنت.'}[er.code]||'تعذّر الدخول ('+er.code+')');
+  }).then(function(){$('auGo').disabled=false});
+};
+
+if(CONFIG.apiKey.indexOf('PUT_')===0){msg('لم تُضف إعدادات Firebase بعد.');$('auSkip').hidden=false;return}
+if(!window.firebase){
+  if(get(OWNER))$('authOv').hidden=true;else msg('تعذّر الاتصال. تأكد من الإنترنت وأعد فتح اللعبة.');
+  return;
+}
+firebase.initializeApp(CONFIG);
+logoutButton();
+msg('');
+firebase.auth().onAuthStateChanged(function(u){
+  if(u){uid=u.uid;ref=firebase.firestore().collection('users').doc(uid).collection('kv');msg('جارٍ جلب بياناتك…');offerLink(u);start()}
+  else{uid=null;ready=false;closeSms();$('authOv').hidden=false;msg('')}
+});
+})();
+</script>
 </body>
 </html>
