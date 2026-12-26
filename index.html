@@ -1648,6 +1648,8 @@ function checkWin(inp){
     <button type="button" class="sec" id="auSkip" hidden>تجربة بدون حساب</button>
   </form>
 </div>
+<script>/* من سجّل دخوله سابقاً يدخل مباشرة، بدون انتظار تحميل Firebase */
+try{if(localStorage.getItem('dmb_owner'))document.getElementById('authOv').hidden=true}catch(e){}</script>
 <div id="smsOv" hidden>
   <h3 id="smsTitle"></h3>
   <input id="smsPhone" type="tel" inputmode="tel" placeholder="رقم الهاتف: 07XXXXXXXXX" dir="ltr">
