@@ -265,11 +265,11 @@ label.all{display:flex;align-items:center;gap:10px;font-weight:bold}
 <div class="row tabs"><button id="tAdd" class="on">💾 مسح وحفظ</button><button id="tCheck">🔍 فحص</button></div>
 <div id="reader"></div>
 <div id="fileReader" hidden></div>
-<div id="result" aria-live="assertive">شغّل الكاميرا أو اكتب الكود</div>
+<div id="result" aria-live="assertive">افتح الكاميرا أو اكتب الكود</div>
 <img id="pic" alt="صورة السيت" hidden style="width:100%;border-radius:18px;margin-bottom:10px">
 <div class="row"><button id="addPic" hidden>➕ صورة السيت لهذا الكود</button></div>
 <input id="setPhoto" type="file" accept="image/*" hidden>
-<div class="row"><button id="cam" class="on">تشغيل الكاميرا</button></div>
+<div class="row"><button id="cam" class="on">فتح الكاميرا</button></div>
 <div class="row"><button id="shot">📷 تصوير الباركود</button><button id="pick">🖼️ من الاستوديو</button></div>
 <input id="photo" type="file" accept="image/*" capture="environment" hidden>
 <input id="gallery" type="file" accept="image/*" hidden>
@@ -494,15 +494,32 @@ $('manual').onkeydown=e=>{if(e.key==='Enter')$('go').click()};
 $('cam').onclick=async()=>{
   unlock();$('cam').disabled=true;
   try{
-    if(scanner){await scanner.stop();scanner.clear();scanner=null;$('cam').textContent='تشغيل الكاميرا'}
+    if(scanner){await scanner.stop();scanner.clear();scanner=null;$('cam').textContent='فتح الكاميرا'}
     else{
       const s=new Html5Qrcode('reader');
       await s.start({facingMode:'environment'},{fps:10,qrbox:{width:260,height:150}},onScan);
-      scanner=s;$('cam').textContent='إيقاف الكاميرا';
+      if(!shown||document.hidden||$('pScan').hidden){await s.stop();s.clear()}
+      else{scanner=s;$('cam').textContent='إغلاق الكاميرا'}
     }
   }catch(e){show('تعذر تشغيل الكاميرا: افتح الصفحة برابط https واسمح بالكاميرا','bad')}
   $('cam').disabled=false;
 };
+let shown=true;
+async function stopCamera(){
+  if(!scanner)return;
+  const s=scanner;scanner=null;$('cam').textContent='فتح الكاميرا';
+  try{await s.stop();s.clear()}catch(e){}
+}
+/* تناديها اللعبة عند فتح وإغلاق صفحة الفحص */
+function setShown(v){
+  shown=v;
+  if(!v){stopCamera();return}
+  try{data=JSON.parse(localStorage.getItem('barcodes'))||data}catch(e){}
+  try{arc=JSON.parse(localStorage.getItem('barcodes_archive'))||arc}catch(e){}
+  last='';render();
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopCamera()});
+['nFiles','nArc'].forEach(id=>$(id).addEventListener('click',stopCamera));
 $('shot').onclick=()=>{unlock();$('photo').click()};
 $('pick').onclick=()=>{unlock();$('gallery').click()};
 $('photo').onchange=$('gallery').onchange=async e=>{
@@ -542,15 +559,15 @@ $('backupFile').onchange=async e=>{
 };
 render();
 <\/script>
-<script>setMode('add');$('cam').click();document.addEventListener('pointerdown',unlock,{once:true})<\/script>
+<script>setMode('add');document.addEventListener('pointerdown',unlock,{once:true})<\/script>
 </body>
 </html>
 </script>
 <script>
 function openScan(o){
   var f=document.getElementById('scanFrame');
-  if(o)f.srcdoc=document.getElementById('scanSrc').textContent.replace(/<\\\/script/gi,'<'+'/script');
-  else f.removeAttribute('srcdoc'); /* يوقف الكاميرا */
+  if(o&&!f.srcdoc)f.srcdoc=document.getElementById('scanSrc').textContent.replace(/<\\\/script/gi,'<'+'/script');
+  else if(f.contentWindow.setShown)f.contentWindow.setShown(o); /* يغلق الكاميرا ويبقي الصفحة */
   document.getElementById('scanOv').classList.toggle('on',o);
 }
 </script>
