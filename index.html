@@ -1965,12 +1965,13 @@ firebase.auth().onAuthStateChanged(function(u){
   <section data-sec="acc" hidden>
    <div class="it"><b>🪙 طلب كوينزات من الإدارة</b><input id="onAmt" type="number" inputmode="numeric" min="1" max="1000000" placeholder="اكتب العدد" aria-label="عدد الكوينزات"><button id="onAsk">🙋 إرسال الطلب</button><div id="onWait"></div></div>
    <div class="it"><b>✏️ الاسم</b><button class="sec" id="onName">غيّر اسمي</button></div>
-   <div class="it"><b>💎 ألماسي: <span id="onDiam">0</span></b><div class="hint">للألقاب فقط: ⭐ 5000 • 🥇 20000 • 👑 50000</div><button id="onConv">حوّل 5000 🪙 إلى 5000 💎</button></div>
+   <div class="it"><b>💎 ألماسي: <span id="onDiam">0</span></b><div class="hint">للألقاب فقط: ⭐ 5000 • 🥇 20000 • 👑 50000</div><button id="onConv">حوّل 5000 🪙 إلى 5000 💎</button><hr style="border:0;border-top:1px solid #f5c54255;margin:14px 0"><b>📤 إرسال الألماس إلى الإدارة</b><input id="onSendDiamAmt" type="number" inputmode="numeric" min="1" placeholder="عدد الألماسات"><button id="onSendDiam">إرسال طلب الألماس للإدارة</button><div id="onDiamWait" class="hint"></div></div>
   </section>
   <section data-sec="adm" hidden><div id="onAdmin" hidden>
    <div class="it"><b>🎟️ سعر السيت</b><input id="onPrice" type="number" inputmode="numeric" min="1" max="1000000" value="5000" aria-label="سعر السيت"><button id="onNew">➕ افتح جولة جديدة</button></div>
    <div class="it"><b>⏰ وقت اللعب</b><label class="hint">من<input id="onFrom" type="datetime-local"></label><label class="hint">إلى<input id="onTo" type="datetime-local"></label><button id="onSave">حفظ الوقت</button><button class="sec" id="onClose">🔒 أغلق الآن</button></div>
    <div class="it"><b>📥 طلبات الكوينزات</b><div id="onAsks"></div></div>
+   <div class="it"><b>💎 طلبات إرسال الألماس للإدارة</b><div id="onDiamAsks"></div></div>
   </div></section>
  </div>
  <div id="onRoom" hidden></div>
@@ -2008,8 +2009,8 @@ function start(){
  var fresh=setInterval(function(){if(list){showRooms(list);cleanup()}},2000);subs.push(function(){clearInterval(fresh)});
  loadTop();var tops=setInterval(loadTop,20000);subs.push(function(){clearInterval(tops)});
  ping();beat=setInterval(function(){ping();showHours();render()},25000);
- subs.push(P().onSnapshot(function(s){me=s.data();if(!me)return;$('onDiam').textContent=me.diam||0;$('onWait').textContent=me.ask>0?'⏳ طلبك ('+me.ask+') بانتظار موافقة الإدارة':'';$('onMe').innerHTML=title(me)+' '+h(me.name)+' — 🪙 <span class="cn">'+(me.coins-held())+'</span>'+(admin?' 👑':'');render()},fail));
- subs.push(db.collection('players').orderBy('seen','desc').limit(200).onSnapshot(function(q){people=q.docs.map(function(d){var v=d.data();v.id=d.id;return v});showPeople();if(admin)showAsks()},fail));
+ subs.push(P().onSnapshot(function(s){me=s.data();if(!me)return;$('onDiam').textContent=me.diam||0;$('onWait').textContent=me.ask>0?'⏳ طلبك ('+me.ask+') بانتظار موافقة الإدارة':'';$('onDiamWait').textContent=me.diamAsk>0?'⏳ طلب إرسال '+me.diamAsk+' 💎 بانتظار موافقة الإدارة':'';$('onMe').innerHTML=title(me)+' '+h(me.name)+' — 🪙 <span class="cn">'+(me.coins-held())+'</span>'+(admin?' 👑':'');render()},fail));
+ subs.push(db.collection('players').orderBy('seen','desc').limit(200).onSnapshot(function(q){people=q.docs.map(function(d){var v=d.data();v.id=d.id;return v});showPeople();if(admin){showAsks();showDiamAsks()}},fail));
  subs.push(db.collection('config').doc('hours').onSnapshot(function(d){hours=d.exists?d.data():{from:0,to:0};showHours();render()},fail));
  loadTop();
  subs.push(db.collection('rooms').orderBy('at','desc').limit(20).onSnapshot(showRooms,fail));
@@ -2044,6 +2045,36 @@ $('onAsks').onclick=function(e){
   if(n&&v.ask!==n)throw new Error('اللاعب غيّر طلبه، راجعه من جديد.');
   t.update(q,{ask:0,coins:v.coins+n});
  })}).catch(fail);
+};
+function showDiamAsks(){
+ var host=$('onDiamAsks');if(!host)return;
+ host.innerHTML=people.filter(function(p){return p.diamAsk>0}).map(function(p){
+  return '<div class="it">'+h(p.name)+' يطلب إرسال '+Math.floor(+p.diamAsk)+' 💎 إلى الإدارة <div><button data-du="'+p.id+'" data-dn="'+Math.floor(+p.diamAsk)+'">✅ استلام الألماس</button> <button class="sec" data-du="'+p.id+'" data-dreject="1">❌ رفض</button></div></div>';
+ }).join('')||'<div class="hint">لا توجد طلبات ألماس.</div>';
+}
+$('onDiamAsks').onclick=function(e){
+ if(!admin)return;
+ var x=e.target.closest('[data-du]');if(!x)return;
+ var q=db.collection('players').doc(x.dataset.du),n=+x.dataset.dn||0;
+ db.runTransaction(function(t){return t.get(q).then(function(d){
+  if(!d.exists)throw new Error('حساب اللاعب غير موجود.');
+  var v=d.data(),amount=Math.floor(+v.diamAsk||0);
+  if(!amount)throw new Error('لا يوجد طلب ألماس معلّق.');
+  if(x.dataset.dreject){t.update(q,{diamAsk:0});return}
+  if(amount!==n||(+v.diam||0)<amount)throw new Error('تغيّر الرصيد أو الطلب. حدّث الصفحة وحاول مجدداً.');
+  t.update(q,{diam:v.diam-amount,diamAsk:0});
+  t.update(P(),{diam:firebase.firestore.FieldValue.increment(amount)});
+ })}).then(function(){msg(x.dataset.dreject?'تم رفض طلب الألماس.':'✅ تم استلام الألماس في رصيد الإدارة.')}).catch(fail);
+};
+$('onSendDiam').onclick=function(){
+ var n=Math.floor(+$('onSendDiamAmt').value);
+ if(!(n>0)){msg('اكتب عدد ألماسات صحيحاً.');return}
+ db.runTransaction(function(t){return t.get(P()).then(function(d){
+  var v=d.data();if(!v)throw new Error('تعذّر قراءة الحساب.');
+  if(v.diamAsk>0)throw new Error('لديك طلب ألماس قيد المراجعة بالفعل.');
+  if((+v.diam||0)<n)throw new Error('رصيد الألماس غير كافٍ.');
+  t.update(P(),{diamAsk:n});
+ })}).then(function(){msg('✅ تم إرسال طلب الألماس للإدارة. سيتم خصمه بعد الموافقة.');$('onSendDiamAmt').value=''}).catch(fail);
 };
 var ADMIN='u4Q6EnAoATRBqMu34WdvZPP3qMF2',chatSub=null;
 function title(p){var d=p.diam||0;return d>=50000?'👑':d>=20000?'🥇':d>=5000?'⭐':'👤'}
