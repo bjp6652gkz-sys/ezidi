@@ -1917,7 +1917,7 @@ firebase.auth().onAuthStateChanged(function(u){
 #onOv .g{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;direction:ltr;margin-top:6px}
 #onOv .g b{padding:8px 0;border-radius:8px;background:#fff;color:#111}
 #onOv .g b.m{background:#22c55e;color:#fff}
-#onOv.in #onBack,#onOv.in h2,#onOv.in #onMe{display:none}
+#onOv.in #onBack,#onOv.in .box>h2,#onOv.in #onMe,#onOv.in #onName{display:none}
 #onOv .onstage{background:linear-gradient(165deg,#1e1048,#46197a);color:#fff;border:2px solid #f5c542;border-radius:22px;padding:14px 8px;display:flex;flex-direction:column;align-items:center;gap:12px}
 #onOv .onball{width:104px;height:104px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:50px;font-weight:900;color:#2a1055;background:radial-gradient(circle at 35% 30%,#ffe58a,#f59e0b);box-shadow:0 0 22px #f59e0b88}
 #onOv .onboard{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;width:100%;direction:ltr}
@@ -1935,11 +1935,16 @@ firebase.auth().onAuthStateChanged(function(u){
 #onOv input,#onOv select{background:#fff;color:#1e1048;border-radius:14px}
 #onOv .g b{border-radius:50%;aspect-ratio:1;display:flex;align-items:center;justify-content:center;padding:0}
 #onOv .g b.m{background:#f5c542;color:#111}
+#onOv .box{background:transparent;border:0;box-shadow:none;padding:0;color:#fff}
+#onOv .it,#onOv .it b,#onOv .it div,#onOv .hint,#onOv label,#onOv #onMsg{color:#fff;opacity:1}
+#onOv .g b{color:#1e1048}
+#onOv .g b.m{color:#111}
+#onOv #onMe,#onOv #onMe *{color:#2a1055}
 </style>
 <div id="onOv" hidden><div class="box">
  <button class="sec" id="onBack">→ رجوع</button>
  <h2>🌐 دمبلة أونلاين</h2>
- <div id="onMe"></div><div id="onMsg" role="status"></div>
+ <div id="onMe"></div><button class="sec" id="onName">✏️ غيّر اسمي</button><div id="onMsg" role="status"></div>
  <div id="onLobby">
   <div class="it" id="onHours"></div>
   <div class="it"><b>🟢 المتصلون الآن</b><div id="onPeople"></div></div>
@@ -1947,7 +1952,6 @@ firebase.auth().onAuthStateChanged(function(u){
   <div id="onAdmin" hidden><div class="it"><b>⏰ وقت اللعب</b><label class="hint">من<input id="onFrom" type="datetime-local"></label><label class="hint">إلى<input id="onTo" type="datetime-local"></label><button id="onSave">حفظ الوقت</button> <button class="sec" id="onClose">🔒 أغلق الآن</button></div><div class="it"><b>📥 طلبات الكوينزات</b><div id="onAsks"></div></div><button id="onNew">➕ افتح لعبة جديدة (السيت 5000 🪙)</button>
   </div>
   <div id="onRooms"></div>
-  <div class="it"><b>📅 ترتيب الأبطال</b><div><button class="sec" data-per="d">اليوم</button> <button class="sec" data-per="w">الأسبوع</button> <button class="sec" data-per="m">الشهر</button></div><div id="onPer"></div><img id="onCert" alt="شهادة" style="width:100%;margin-top:8px" hidden></div>
   <div class="it"><b>🏆 أبطال الدمبلة</b><div><button class="sec" data-per="day">اليوم</button> <button class="sec" data-per="week">الأسبوع</button> <button class="sec" data-per="month">الشهر</button></div><div id="onTop"></div><img id="onCert" alt="شهادة تكريم" style="max-width:100%" hidden></div>
   <div class="it"><b>💎 ألماسي: <span id="onDiam">0</span></b><div class="hint">الألماس يبقى بحسابك ويفتح لك ألقاباً: ⭐ 5000 • 🥇 20000 • 👑 50000</div><button id="onConv">حوّل 5000 🪙 إلى 5000 💎</button></div>
  </div>
@@ -1989,6 +1993,7 @@ function start(){
  subs.push(P().onSnapshot(function(s){me=s.data();if(!me)return;$('onDiam').textContent=me.diam||0;$('onMe').innerHTML=title(me)+' '+h(me.name)+' — 🪙 <span class="cn">'+(me.coins-held())+'</span>'+(admin?' 👑':'');render()},fail));
  subs.push(db.collection('players').orderBy('seen','desc').limit(200).onSnapshot(function(q){people=q.docs.map(function(d){var v=d.data();v.id=d.id;return v});showPeople();if(admin)showAsks()},fail));
  subs.push(db.collection('config').doc('hours').onSnapshot(function(d){hours=d.exists?d.data():{from:0,to:0};showHours();render()},fail));
+ loadTop();
  subs.push(db.collection('rooms').orderBy('at','desc').limit(20).onSnapshot(showRooms,fail));
 }
 var hours={from:0,to:0};
@@ -2077,40 +2082,10 @@ $('onSend').onclick=function(){
  var text=$('onText').value.trim();if(!text||!rid)return;$('onText').value='';
  R(rid).collection('chat').add({uid:uid,name:me.name,text:text.slice(0,200),at:Date.now()}).catch(fail);
 };
-var perList=[],perName='';
-function since(k){
- var d=new Date();d.setHours(0,0,0,0);
- if(k==='w')d.setDate(d.getDate()-(d.getDay()+1)%7); /* الأسبوع يبدأ السبت */
- if(k==='m')d.setDate(1);
- return d.getTime();
-}
-document.querySelector('#onLobby').addEventListener('click',function(e){
- var b=e.target.closest('[data-per]');
- if(b){
-  var k=b.dataset.per;perName={d:'بطل اليوم',w:'بطل الأسبوع',m:'بطل الشهر'}[k];$('onCert').hidden=true;
-  db.collection('rooms').where('start','>=',since(k)).get().then(function(q){
-   var c={};q.docs.forEach(function(x){var r=view(x.data());if(r.state!=='done')return;var seen={};
-    r.winners.forEach(function(w){if(seen[w.uid])return;seen[w.uid]=1;c[w.uid]=c[w.uid]||{uid:w.uid,name:w.name,n:0};c[w.uid].n++})});
-   perList=Object.keys(c).map(function(u){return c[u]}).sort(function(a,b){return b.n-a.n}).slice(0,10);
-   $('onPer').innerHTML=perList.map(function(x,i){return '<div>'+(['🥇','🥈','🥉'][i]||(i+1))+' '+h(x.name)+' — '+x.n+' فوز'+(i<3&&(admin||x.uid===uid)?' <button class="sec" data-cert="'+i+'">📜 شهادة</button>':'')+'</div>'}).join('')||'<div class="hint">لا يوجد فائز في هذه الفترة.</div>';
-  }).catch(fail);
- }
- var c=e.target.closest('[data-cert]');if(c)certificate(+c.dataset.cert);
-});
-function certificate(i){
- var w=perList[i],c=document.createElement('canvas');c.width=1200;c.height=850;var g=c.getContext('2d');
- g.fillStyle='#1e1048';g.fillRect(0,0,1200,850);g.strokeStyle='#f5c542';g.lineWidth=14;g.strokeRect(30,30,1140,790);g.lineWidth=3;g.strokeRect(55,55,1090,740);
- g.textAlign='center';g.direction='rtl';
- function line(t,y,size,color){g.fillStyle=color||'#fff';g.font='bold '+size+'px system-ui';g.fillText(t,600,y,1040)}
- line('🏆 شهادة تقدير 🏆',180,70,'#f5c542');
- line('تُمنح هذه الشهادة إلى',290,38);
- line(w.name,400,90,'#ffe58a');
- line('لحصوله على المركز '+['الأول','الثاني','الثالث'][i]+' — '+perName,510,44);
- line('في لعبة الدمبلة بعدد '+w.n+' فوز',580,38);
- line('التاريخ: '+new Date().toLocaleDateString('ar-IQ'),700,30);
- line('إدارة اللعبة: محسن',750,32,'#f5c542');
- $('onCert').src=c.toDataURL('image/png');$('onCert').hidden=false;msg('اضغط مطولاً على الشهادة لحفظها.');
-}
+$('onName').onclick=function(){
+ var n=(prompt('اكتب اسمك',me.name)||'').trim().slice(0,20);
+ if(n)P().update({name:n}).then(function(){msg('✅ تغيّر الاسم')}).catch(fail);
+};
 function showPeople(){
  var on=people.filter(function(p){return Date.now()-p.seen<70000});
  $('onPeople').innerHTML=on.map(function(p){return h(p.name)}).join(' • ')||'لا يوجد أحد حالياً';
@@ -2162,13 +2137,16 @@ function render(){
  if((r.state==='done'||r.state==='cancel')&&!outT)outT=setTimeout(leave,10000);
  var host=admin,mine=r.tickets.filter(function(t){return t.uid===uid}),last=r.drawn[r.drawn.length-1];
  var bd='';for(var i=1;i<=90;i++)bd+='<span class="'+(i===last?'now':r.drawn.indexOf(i)>-1?'hit':'')+'">'+i+'</span>';
- var x='<div class="onstage"><div class="onball">'+(last||'?')+'</div>';
+ var names={};r.tickets.forEach(function(t){names[t.uid]=names[t.uid]||{name:t.name,n:0};names[t.uid].n++});
+ var x='<h2>🎱 جولة الدمبلة</h2><div class="it">👤 '+h(me.name)+' — رصيدك: '+(me.coins-held())+' 🪙<div>'+({open:'🟢 الشراء مفتوح، بانتظار بدء السحب',playing:'🔴 السحب جارٍ الآن',done:'🏁 انتهت الجولة',cancel:'أُلغيت الجولة'}[r.state])+'</div></div>';
+ x+='<div class="onstage"><div class="onball">'+(last||'?')+'</div>';
  if(r.state==='done')x+='<div style="font-size:22px;font-weight:900">🎉🏆 مبروك '+r.winners.map(function(w){return h(w.name)}).join(' + ')+'</div>';
  x+='<div class="onboard">'+bd+'</div><div>🎟️ '+r.tickets.length+' سيت — 💰 '+r.pot+' 🪙</div></div>';
  if(r.state==='cancel')x+='<div class="it">أُلغيت الجولة ورجعت الكوينز.</div>';
  if(r.state==='open'&&isOpen())x+='<button data-a="buy">🎟️ اشترِ سيت بـ '+r.price+' 🪙 (رصيدك '+(me.coins-held())+')</button>';
  if(r.state==='open'&&host)x+='<button data-a="go">▶ ابدأ السحب</button>';
  if((r.state==='open'||(r.state==='playing'&&!r.start))&&host)x+='<button class="sec" data-a="cancel">✖ إلغاء الجولة</button>';
+ x+='<div class="it"><b>👥 المشاركون</b>'+(Object.keys(names).map(function(u){return '<div>'+h(names[u].name)+' — '+names[u].n+' سيت</div>'}).join('')||'<div>لا يوجد مشارك بعد</div>')+'</div>';
  x+=mine.map(function(t){return '<div class="it">سيتك<div class="g">'+t.n.map(function(n){return '<b class="'+(r.drawn.indexOf(n)>-1?'m':'')+'">'+n+'</b>'}).join('')+'</div></div>'}).join('');
   $('onRoom').innerHTML=x+'<button class="sec" data-a="out">↩ رجوع</button>';
 }
