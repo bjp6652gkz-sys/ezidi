@@ -1940,20 +1940,38 @@ firebase.auth().onAuthStateChanged(function(u){
 #onOv .g b{color:#1e1048}
 #onOv .g b.m{color:#111}
 #onOv #onMe,#onOv #onMe *{color:#2a1055}
+#onOv [hidden]{display:none!important}
+#onOv section{display:flex;flex-direction:column;gap:12px}
+#onOv h3{margin:4px 0 0;color:#f5c542;font-size:17px}
+#onOv button{width:100%;margin:4px 0;min-height:46px}
+#onOv input{box-sizing:border-box;width:100%;margin:6px 0;padding:12px}
+#onTabs{display:flex;gap:6px;margin-bottom:6px}
+#onOv #onTabs button{flex:1;padding:8px 2px;font-size:13px;background:#ffffff14;color:#fff}
+#onOv #onTabs button.sel{background:#f5c542;color:#2a1055}
 </style>
 <div id="onOv" hidden><div class="box">
  <button class="sec" id="onBack">→ رجوع</button>
  <h2>🌐 دمبلة أونلاين</h2>
- <div id="onMe"></div><button class="sec" id="onName">✏️ غيّر اسمي</button><div id="onMsg" role="status"></div>
+ <div id="onMe"></div><div id="onMsg" role="status"></div>
  <div id="onLobby">
-  <div class="it" id="onHours"></div>
-  <div class="it"><b>🟢 المتصلون الآن</b><div id="onPeople"></div></div>
-  <input id="onAmt" type="number" inputmode="numeric" min="1" max="1000000" placeholder="كم كوينز تريد؟" aria-label="عدد الكوينزات"><button id="onAsk">🙋 اطلب كوينزات</button>
-  <div id="onAdmin" hidden><div class="it"><b>⏰ وقت اللعب</b><label class="hint">من<input id="onFrom" type="datetime-local"></label><label class="hint">إلى<input id="onTo" type="datetime-local"></label><button id="onSave">حفظ الوقت</button> <button class="sec" id="onClose">🔒 أغلق الآن</button></div><div class="it"><b>📥 طلبات الكوينزات</b><div id="onAsks"></div></div><button id="onNew">➕ افتح لعبة جديدة (السيت 5000 🪙)</button>
-  </div>
-  <div id="onRooms"></div>
-  <div class="it"><b>🏆 أبطال الدمبلة</b><div><button class="sec" data-per="day">اليوم</button> <button class="sec" data-per="week">الأسبوع</button> <button class="sec" data-per="month">الشهر</button></div><div id="onTop"></div><img id="onCert" alt="شهادة تكريم" style="max-width:100%" hidden></div>
-  <div class="it"><b>💎 ألماسي: <span id="onDiam">0</span></b><div class="hint">الألماس يبقى بحسابك ويفتح لك ألقاباً: ⭐ 5000 • 🥇 20000 • 👑 50000</div><button id="onConv">حوّل 5000 🪙 إلى 5000 💎</button></div>
+  <div id="onTabs"><button data-tab="play">🎱 الجولات</button><button data-tab="top">🏆 الأبطال</button><button data-tab="acc">👤 حسابي</button><button data-tab="adm" id="onAdmTab" hidden>👑 الإدارة</button></div>
+  <section data-sec="play">
+   <div class="it" id="onHours"></div>
+   <h3>الجولات المتاحة</h3><div id="onRooms"></div>
+   <div class="it"><b>🟢 المتصلون الآن: <span id="onCount">0</span></b><div id="onPeople"></div></div>
+  </section>
+  <section data-sec="top" hidden>
+  <div class="it"><b>🏆 أبطال الدمبلة</b><div><button class="sec" data-per="day">اليوم</button> <button class="sec" data-per="week">الأسبوع</button> <button class="sec" data-per="month">الشهر</button></div><div id="onTop"></div><img id="onCert" alt="شهادة تكريم" style="max-width:100%" hidden></div>  </section>
+  <section data-sec="acc" hidden>
+   <div class="it"><b>🪙 طلب كوينزات من الإدارة</b><input id="onAmt" type="number" inputmode="numeric" min="1" max="1000000" placeholder="اكتب العدد" aria-label="عدد الكوينزات"><button id="onAsk">🙋 إرسال الطلب</button><div id="onWait"></div></div>
+   <div class="it"><b>✏️ الاسم</b><button class="sec" id="onName">غيّر اسمي</button></div>
+   <div class="it"><b>💎 ألماسي: <span id="onDiam">0</span></b><div class="hint">للألقاب فقط: ⭐ 5000 • 🥇 20000 • 👑 50000</div><button id="onConv">حوّل 5000 🪙 إلى 5000 💎</button></div>
+  </section>
+  <section data-sec="adm" hidden><div id="onAdmin" hidden>
+   <button id="onNew">➕ افتح جولة جديدة (السيت 5000 🪙)</button>
+   <div class="it"><b>⏰ وقت اللعب</b><label class="hint">من<input id="onFrom" type="datetime-local"></label><label class="hint">إلى<input id="onTo" type="datetime-local"></label><button id="onSave">حفظ الوقت</button><button class="sec" id="onClose">🔒 أغلق الآن</button></div>
+   <div class="it"><b>📥 طلبات الكوينزات</b><div id="onAsks"></div></div>
+  </div></section>
  </div>
  <div id="onRoom" hidden></div>
  <div id="onChat" class="it" hidden><b>💬 الدردشة</b><div id="onMsgs" style="max-height:220px;overflow-y:auto;text-align:right"></div><input id="onText" maxlength="200" placeholder="اكتب رسالة"><button id="onSend">إرسال</button></div>
@@ -1980,7 +1998,7 @@ b.onclick=function(){
   var n=(prompt('اكتب اسمك الذي يظهر للاعبين')||'').trim().slice(0,20)||'لاعب';
   return P().set({name:n,coins:0,seen:Date.now()});
  }).then(function(){}).then(function(){
-  admin=uid==='u4Q6EnAoATRBqMu34WdvZPP3qMF2';$('onAdmin').hidden=!admin;$('onAsk').hidden=admin;start();
+  admin=uid==='u4Q6EnAoATRBqMu34WdvZPP3qMF2';$('onAdmin').hidden=!admin;$('onAdmTab').hidden=!admin;$('onAsk').parentNode.hidden=admin;tab('play');start();
  }).catch(fail);
 };
 function stop(){subs.forEach(function(f){f()});subs=[];leave();clearInterval(beat)}
@@ -1990,7 +2008,7 @@ function start(){
  var fresh=setInterval(function(){if(list)showRooms(list)},2000);subs.push(function(){clearInterval(fresh)});
  loadTop();var tops=setInterval(loadTop,20000);subs.push(function(){clearInterval(tops)});
  ping();beat=setInterval(function(){ping();showHours();render()},25000);
- subs.push(P().onSnapshot(function(s){me=s.data();if(!me)return;$('onDiam').textContent=me.diam||0;$('onMe').innerHTML=title(me)+' '+h(me.name)+' — 🪙 <span class="cn">'+(me.coins-held())+'</span>'+(admin?' 👑':'');render()},fail));
+ subs.push(P().onSnapshot(function(s){me=s.data();if(!me)return;$('onDiam').textContent=me.diam||0;$('onWait').textContent=me.ask>0?'⏳ طلبك ('+me.ask+') بانتظار موافقة الإدارة':'';$('onMe').innerHTML=title(me)+' '+h(me.name)+' — 🪙 <span class="cn">'+(me.coins-held())+'</span>'+(admin?' 👑':'');render()},fail));
  subs.push(db.collection('players').orderBy('seen','desc').limit(200).onSnapshot(function(q){people=q.docs.map(function(d){var v=d.data();v.id=d.id;return v});showPeople();if(admin)showAsks()},fail));
  subs.push(db.collection('config').doc('hours').onSnapshot(function(d){hours=d.exists?d.data():{from:0,to:0};showHours();render()},fail));
  loadTop();
@@ -2086,9 +2104,19 @@ $('onName').onclick=function(){
  var n=(prompt('اكتب اسمك',me.name)||'').trim().slice(0,20);
  if(n)P().update({name:n}).then(function(){msg('✅ تغيّر الاسم')}).catch(fail);
 };
+$('onTabs').onclick=function(e){
+ var x=e.target.closest('[data-tab]');if(x)tab(x.dataset.tab);
+};
+function tab(k){
+ msg('');
+ document.querySelectorAll('#onLobby [data-sec]').forEach(function(el){el.hidden=el.dataset.sec!==k});
+ document.querySelectorAll('#onTabs [data-tab]').forEach(function(el){el.classList.toggle('sel',el.dataset.tab===k)});
+ if(k==='top')loadTop();
+}
 function showPeople(){
  var on=people.filter(function(p){return Date.now()-p.seen<70000});
  $('onPeople').innerHTML=on.map(function(p){return h(p.name)}).join(' • ')||'لا يوجد أحد حالياً';
+ $('onCount').textContent=on.length;
 }
 /* كل الأجهزة تحسب الأرقام من وقت البداية، فلا يحتاج جهاز الإدارة يبقى مفتوحاً */
 function view(r){
@@ -2108,7 +2136,7 @@ function showRooms(q){
  allRooms=q.docs.map(function(d){return d.data()});
  if(me)$('onMe').querySelector('.cn')&&($('onMe').querySelector('.cn').textContent=me.coins-held());
  var l=q.docs.filter(function(d){var r=view(d.data());return r.state==='open'||r.state==='playing'});
- $('onRooms').innerHTML=l.map(function(d){var r=view(d.data());return '<button class="sec full" data-id="'+d.id+'">🚪 غرفة '+h(r.hostName)+' — السيت '+r.price+' 🪙 — '+(r.state==='open'?'مفتوحة':'بدأ السحب')+'</button>'}).join('')||'<div class="hint">لا توجد جولة مفتوحة الآن.</div>';
+ $('onRooms').innerHTML=l.map(function(d){var r=view(d.data());return '<button class="sec full" data-id="'+d.id+'">🚪 جولة '+h(r.hostName)+' — السيت '+r.price+' 🪙 — '+(r.state==='open'?'مفتوحة':'بدأ السحب')+'</button>'}).join('')||'<div class="hint">لا توجد جولة مفتوحة الآن.</div>';
 }
 $('onRooms').onclick=function(e){var x=e.target.closest('[data-id]');if(x)enter(x.dataset.id)};
 $('onNew').onclick=function(){
