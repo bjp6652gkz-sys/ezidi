@@ -1917,18 +1917,13 @@ firebase.auth().onAuthStateChanged(function(u){
 #onOv .g{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;direction:ltr;margin-top:6px}
 #onOv .g b{padding:8px 0;border-radius:8px;background:#fff;color:#111}
 #onOv .g b.m{background:#22c55e;color:#fff}
-#onOv .bd{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;direction:ltr}
-#onOv .bd span{aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:50%;background:#8882;font-weight:800;font-size:13px;transition:background .4s,transform .4s}
-#onOv .bd span.on{background:linear-gradient(135deg,#7c3aed,#ec4899);color:#fff}
-#onOv .bd span.last{background:#f59e0b;color:#111;transform:scale(1.25);box-shadow:0 0 14px #f59e0b}
-#onOv .nb{width:110px;height:110px;margin:auto;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:52px;font-weight:900;color:#fff;background:radial-gradient(circle at 35% 30%,#ec4899,#7c3aed);box-shadow:0 8px 24px #7c3aed66}
 #onOv.in #onBack,#onOv.in h2,#onOv.in #onMe{display:none}
-#onOv .stage{background:linear-gradient(160deg,#1e1048,#3b1670);color:#fff;border:2px solid #f5c542;border-radius:20px;padding:12px 8px;display:flex;flex-direction:column;gap:10px}
-#onOv .stage .bd{gap:5px}
-#onOv .stage .bd span{background:#ffffff1c;color:#ffffffa6;font-size:15px}
-#onOv .stage .bd span.on{background:#fff;color:#3b1670}
-#onOv .stage .bd span.last{background:#f5c542;color:#111}
-#onOv .stage .nb{background:radial-gradient(circle at 35% 30%,#ffe58a,#f59e0b);color:#2a1055}
+#onOv .onstage{background:linear-gradient(165deg,#1e1048,#46197a);color:#fff;border:2px solid #f5c542;border-radius:22px;padding:14px 8px;display:flex;flex-direction:column;align-items:center;gap:12px}
+#onOv .onball{width:104px;height:104px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:50px;font-weight:900;color:#2a1055;background:radial-gradient(circle at 35% 30%,#ffe58a,#f59e0b);box-shadow:0 0 22px #f59e0b88}
+#onOv .onboard{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;width:100%;direction:ltr}
+#onOv .onboard span{all:unset;box-sizing:border-box;aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:50%;background:#ffffff1a;color:#ffffff8c;font:800 clamp(11px,3.4vw,16px)/1 system-ui}
+#onOv .onboard span.hit{background:#fff;color:#3b1670}
+#onOv .onboard span.now{background:#f5c542;color:#111;box-shadow:0 0 12px #f5c542}
 </style>
 <div id="onOv" hidden><div class="box">
  <button class="sec" id="onBack">→ رجوع</button>
@@ -2056,10 +2051,10 @@ function leave(){if(roomSub)roomSub();roomSub=null;clearInterval(draw);rid=room=
 function render(){
  if(!room||!me)return;
  var r=view(room),host=admin,mine=r.tickets.filter(function(t){return t.uid===uid}),last=r.drawn[r.drawn.length-1];
- var bd='';for(var i=1;i<=90;i++)bd+='<span class="'+(i===last?'last':r.drawn.indexOf(i)>-1?'on':'')+'">'+i+'</span>';
- var x='<div class="stage"><div class="nb">'+(last||'?')+'</div>';
+ var bd='';for(var i=1;i<=90;i++)bd+='<span class="'+(i===last?'now':r.drawn.indexOf(i)>-1?'hit':'')+'">'+i+'</span>';
+ var x='<div class="onstage"><div class="onball">'+(last||'?')+'</div>';
  if(r.state==='done')x+='<div style="font-size:22px;font-weight:900">🏆 '+r.winners.map(function(w){return h(w.name)}).join(' + ')+'</div>';
- x+='<div class="bd">'+bd+'</div><div>🎟️ '+r.tickets.length+' سيت — 💰 '+r.pot+' 🪙</div></div>';
+ x+='<div class="onboard">'+bd+'</div><div>🎟️ '+r.tickets.length+' سيت — 💰 '+r.pot+' 🪙</div></div>';
  if(r.state==='cancel')x+='<div class="it">أُلغيت الجولة ورجعت الكوينز.</div>';
  if(r.state==='open'&&isOpen())x+='<button data-a="buy">🎟️ اشترِ سيت بـ '+r.price+' 🪙 (رصيدك '+(me.coins-held())+')</button>';
  if(r.state==='open'&&host)x+='<button data-a="go">▶ ابدأ السحب</button>';
