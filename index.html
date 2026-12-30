@@ -1986,7 +1986,7 @@ firebase.auth().onAuthStateChanged(function(u){
   <section data-sec="acc" hidden>
    <div class="it"><b>🪙 طلب كوينزات من الإدارة</b><input id="onAmt" type="number" inputmode="numeric" min="1" max="1000000" placeholder="اكتب العدد" aria-label="عدد الكوينزات"><button id="onAsk">🙋 إرسال الطلب</button><div id="onWait"></div></div>
    <div class="it"><b>✏️ الاسم</b><button class="sec" id="onName">غيّر اسمي</button></div>
-   <div class="it"><b>💎 ألماسي: <span id="onDiam">0</span></b><div class="hint">للألقاب فقط: ⭐ 5000 • 🥇 20000 • 👑 50000</div><button id="onConv">حوّل 5000 🪙 إلى 5000 💎</button><hr style="border:0;border-top:1px solid #f5c54255;margin:14px 0"><b>📤 إرسال الألماس إلى الإدارة</b><input id="onSendDiamAmt" type="number" inputmode="numeric" min="1" placeholder="عدد الألماسات"><button id="onSendDiam">إرسال طلب الألماس للإدارة</button><div id="onDiamWait" class="hint"></div></div>
+   <div class="it"><b>💎 ألماسي: <span id="onDiam">0</span></b><div class="hint">للألقاب فقط: ⭐ 5000 • 🥇 20000 • 👑 50000</div><div class="hint" style="margin:10px 0 5px">سعر التحويل: كل 1000 🪙 = 800 💎</div><label for="onConvAmt" style="display:block;font-weight:700;margin:8px 0 4px">عدد الكوينزات للتحويل</label><input id="onConvAmt" type="number" inputmode="numeric" min="1" step="1" placeholder="اكتب عدد الكوينزات"><div class="hint" id="onConvPreview">ستحصل على 0 💎</div><button id="onConv">💱 تحويل الكوينزات إلى ألماس</button><hr style="border:0;border-top:1px solid #f5c54255;margin:14px 0"><b>📤 إرسال الألماس إلى الإدارة</b><input id="onSendDiamAmt" type="number" inputmode="numeric" min="1" placeholder="عدد الألماسات"><button id="onSendDiam">إرسال طلب الألماس للإدارة</button><div id="onDiamWait" class="hint"></div></div>
   </section>
   <section data-sec="adm" hidden><div id="onAdmin" hidden>
    <div class="it"><b>🎟️ سعر السيت</b><input id="onPrice" type="number" inputmode="numeric" min="1" max="1000000" value="5000" aria-label="سعر السيت"><button id="onNew">➕ افتح جولة جديدة</button></div>
@@ -2142,11 +2142,25 @@ $('onLobby').addEventListener('click',function(e){
  if(p){per=p.dataset.per;won=[];showTop();loadTop()}
  if(c)certificate(top[+c.dataset.cert],+c.dataset.cert+1);
 });
+function conversionDiamonds(coins){return Math.floor(Math.max(0,coins)*0.8)}
+$('onConvAmt').oninput=function(){
+ var n=Math.floor(+$('onConvAmt').value||0);
+ $('onConvPreview').textContent='ستحصل على '+conversionDiamonds(n).toLocaleString('en-US')+' 💎';
+};
 $('onConv').onclick=function(){
+ var amount=Math.floor(+$('onConvAmt').value||0);
+ if(amount<=0){msg('اكتب عدد الكوينزات التي تريد تحويلها.');return}
+ var diamonds=conversionDiamonds(amount);
+ if(diamonds<=0){msg('المبلغ قليل جداً للتحويل.');return}
  db.runTransaction(function(t){return t.get(P()).then(function(s){
-  var v=s.data();if(v.coins<5000)throw new Error('رصيدك أقل من 5000.');
-  t.update(P(),{coins:v.coins-5000,diam:(v.diam||0)+5000});
- })}).then(function(){msg('✅ تم التحويل إلى ألماس')}).catch(fail);
+  if(!s.exists)throw new Error('الحساب غير موجود.');
+  var v=s.data()||{},coins=Math.floor(+v.coins||0);
+  if(coins<amount)throw new Error('رصيدك لا يكفي. رصيدك الحالي '+coins+' كوينز.');
+  t.update(P(),{coins:coins-amount,diam:(Math.floor(+v.diam||0)+diamonds)});
+ })}).then(function(){
+  msg('✅ تم تحويل '+amount.toLocaleString('en-US')+' 🪙 إلى '+diamonds.toLocaleString('en-US')+' 💎');
+  $('onConvAmt').value='';$('onConvPreview').textContent='ستحصل على 0 💎';
+ }).catch(fail);
 };
 function openChat(id){
  $('onChat').hidden=false;$('onMsgs').innerHTML='';
