@@ -1948,11 +1948,32 @@ firebase.auth().onAuthStateChanged(function(u){
 #onTabs{display:flex;gap:6px;margin-bottom:6px}
 #onOv #onTabs button{flex:1;padding:8px 2px;font-size:13px;background:#ffffff14;color:#fff}
 #onOv #onTabs button.sel{background:#f5c542;color:#2a1055}
+#onOv .wallet-card{margin:12px 0 14px;padding:13px;border:1px solid #d6a936;border-radius:18px;background:linear-gradient(145deg,#21143f,#38205d 58%,#1c1537);box-shadow:0 8px 22px #0004;color:#fff}
+#onOv .wallet-head{display:flex;justify-content:space-between;align-items:center;color:#f8d46b;font-weight:900;margin-bottom:10px}
+#onOv .wallet-head small{font-size:11px;color:#d7c9f4;font-weight:500}
+#onOv .wallet-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+#onOv .wallet-balance{display:flex;align-items:center;gap:9px;padding:12px 8px;border-radius:13px;background:#ffffff12;border:1px solid #ffffff20;min-width:0}
+#onOv .wallet-icon{width:39px;height:39px;flex:0 0 39px;display:grid;place-items:center;border-radius:50%;font-size:23px;font-weight:900}
+#onOv .coin-balance .wallet-icon{background:linear-gradient(145deg,#ffe58a,#d58a12);color:#5c3500;border:2px solid #fff0ad;box-shadow:0 2px 9px #f5b52b66}
+#onOv .diamond-balance .wallet-icon{background:linear-gradient(145deg,#b8f3ff,#6d6bff);color:#18205e;border:2px solid #e5faff}
+#onOv .wallet-balance small{display:block;color:#e0d7f1;font-size:11px}
+#onOv .wallet-balance strong{display:block;color:#fff;font-size:21px;direction:ltr;text-align:right;overflow-wrap:anywhere}
+#onOv .wallet-id{margin-top:10px;padding:8px 10px;border-radius:10px;background:#0003;color:#e8def8;font-size:12px;direction:rtl;overflow-wrap:anywhere}
+#onOv .wallet-id b{color:#ffdf82;direction:ltr;unicode-bidi:embed;letter-spacing:.4px}
 </style>
 <div id="onOv" hidden><div class="box">
  <button class="sec" id="onBack">→ رجوع</button>
  <h2>🌐 دمبلة أونلاين</h2>
- <div id="onMe"></div><div id="onMsg" role="status"></div>
+ <div id="onMe"></div>
+ <div class="wallet-card">
+  <div class="wallet-head">👛 محفظتي <small>رصيد الحساب</small></div>
+  <div class="wallet-grid">
+   <div class="wallet-balance coin-balance"><span class="wallet-icon">₿</span><div><small>كوينزاتي</small><strong id="onCoinsView">0</strong></div></div>
+   <div class="wallet-balance diamond-balance"><span class="wallet-icon">💎</span><div><small>ألماساتي</small><strong id="onDiamView">0</strong></div></div>
+  </div>
+  <div class="wallet-id">🆔 الآيدي الخاص: <b id="onPlayerId">—</b></div>
+ </div>
+ <div id="onMsg" role="status"></div>
  <div id="onLobby">
   <div id="onTabs"><button data-tab="play">🎱 الجولات</button><button data-tab="top">🏆 الأبطال</button><button data-tab="acc">👤 حسابي</button><button data-tab="adm" id="onAdmTab" hidden>👑 الإدارة</button></div>
   <section data-sec="play">
@@ -1995,9 +2016,16 @@ b.onclick=function(){
  if(!window.firebase||!firebase.apps.length||!firebase.auth().currentUser){winBox('<b>سجّل الدخول بحسابك أولاً وتأكد من الإنترنت.</b>');return}
  db=firebase.firestore();uid=firebase.auth().currentUser.uid;$('onOv').hidden=false;msg('جارٍ الاتصال…');
  P().get().then(function(s){
-  if(s.exists)return;
+  if(s.exists){
+   var v=s.data()||{},fix={};
+   if(!v.playerId)fix.playerId=uid;
+   if(typeof v.coins!=='number')fix.coins=0;
+   if(typeof v.diam!=='number')fix.diam=0;
+   if(Object.keys(fix).length)return P().update(fix);
+   return;
+  }
   var n=(prompt('اكتب اسمك الذي يظهر للاعبين')||'').trim().slice(0,20)||'لاعب';
-  return P().set({name:n,coins:0,seen:Date.now()});
+  return P().set({name:n,coins:0,diam:0,playerId:uid,seen:Date.now()});
  }).then(function(){}).then(function(){
   admin=uid==='u4Q6EnAoATRBqMu34WdvZPP3qMF2';$('onAdmin').hidden=!admin;$('onAdmTab').hidden=!admin;$('onAsk').parentNode.hidden=admin;tab('play');start();
  }).catch(fail);
@@ -2009,7 +2037,7 @@ function start(){
  var fresh=setInterval(function(){if(list){showRooms(list);cleanup()}},2000);subs.push(function(){clearInterval(fresh)});
  loadTop();var tops=setInterval(loadTop,20000);subs.push(function(){clearInterval(tops)});
  ping();beat=setInterval(function(){ping();showHours();render()},25000);
- subs.push(P().onSnapshot(function(s){me=s.data();if(!me)return;$('onDiam').textContent=me.diam||0;$('onWait').textContent=me.ask>0?'⏳ طلبك ('+me.ask+') بانتظار موافقة الإدارة':'';$('onDiamWait').textContent=me.diamAsk>0?'⏳ طلب إرسال '+me.diamAsk+' 💎 بانتظار موافقة الإدارة':'';$('onMe').innerHTML=title(me)+' '+h(me.name)+' — 🪙 <span class="cn">'+(me.coins-held())+'</span>'+(admin?' 👑':'');render()},fail));
+ subs.push(P().onSnapshot(function(s){me=s.data();if(!me)return;$('onDiam').textContent=me.diam||0;$('onCoinsView').textContent=(me.coins||0).toLocaleString('en-US');$('onDiamView').textContent=(me.diam||0).toLocaleString('en-US');$('onPlayerId').textContent=me.playerId||uid;$('onWait').textContent=me.ask>0?'⏳ طلبك ('+me.ask+') بانتظار موافقة الإدارة':'';$('onDiamWait').textContent=me.diamAsk>0?'⏳ طلب إرسال '+me.diamAsk+' 💎 بانتظار موافقة الإدارة':'';$('onMe').innerHTML=title(me)+' '+h(me.name)+' — 🪙 <span class="cn">'+(me.coins-held())+'</span>'+(admin?' 👑':'');render()},fail));
  subs.push(db.collection('players').orderBy('seen','desc').limit(200).onSnapshot(function(q){people=q.docs.map(function(d){var v=d.data();v.id=d.id;return v});showPeople();if(admin){showAsks();showDiamAsks()}},fail));
  subs.push(db.collection('config').doc('hours').onSnapshot(function(d){hours=d.exists?d.data():{from:0,to:0};showHours();render()},fail));
  loadTop();
