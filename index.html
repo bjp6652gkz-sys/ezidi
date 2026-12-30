@@ -2136,9 +2136,9 @@ function showRooms(q){
  allRooms=q.docs.map(function(d){return d.data()});
  if(me)$('onMe').querySelector('.cn')&&($('onMe').querySelector('.cn').textContent=me.coins-held());
  var l=q.docs.filter(function(d){var r=view(d.data());return r.state==='open'||r.state==='playing'});
- $('onRooms').innerHTML=l.map(function(d){var r=view(d.data());return '<button class="sec full" data-id="'+d.id+'">🚪 جولة '+h(r.hostName)+' — السيت '+r.price+' 🪙 — '+(r.state==='open'?'مفتوحة':'بدأ السحب')+'</button>'}).join('')||'<div class="hint">لا توجد جولة مفتوحة الآن.</div>';
+ $('onRooms').innerHTML=l.map(function(d){var r=view(d.data());return '<button class="sec full" data-id="'+d.id+'">🚪 جولة '+h(r.hostName)+' — السيت '+r.price+' 🪙 — '+(r.state==='open'?'مفتوحة':'بدأ السحب')+'</button>'+(admin?'<button class="sec" data-del="'+d.id+'">🗑️ حذف هذه الجولة</button>':'')}).join('')||'<div class="hint">لا توجد جولة مفتوحة الآن.</div>';
 }
-$('onRooms').onclick=function(e){var x=e.target.closest('[data-id]');if(x)enter(x.dataset.id)};
+$('onRooms').onclick=function(e){var k=e.target.closest('[data-del]');if(k){if(admin&&confirm('حذف الجولة؟'))end(k.dataset.del);return}var x=e.target.closest('[data-id]');if(x)enter(x.dataset.id)};
 $('onNew').onclick=function(){
  if(!admin)return;
  if(!isOpen()){msg('حدد وقت اللعب واحفظه أولاً.');return}
@@ -2174,7 +2174,7 @@ function render(){
  if(r.state==='cancel')x+='<div class="it">أُلغيت الجولة ورجعت الكوينز.</div>';
  if(r.state==='open'&&isOpen())x+='<button data-a="buy">🎟️ اشترِ سيت بـ '+r.price+' 🪙 (رصيدك '+(me.coins-held())+')</button>';
  if(r.state==='open'&&host)x+='<button data-a="go">▶ ابدأ السحب</button>';
- if((r.state==='open'||(r.state==='playing'&&!r.start))&&host)x+='<button class="sec" data-a="cancel">✖ إلغاء الجولة</button>';
+ if(host)x+='<button class="sec" data-a="cancel">🗑️ حذف الجولة</button>';
  x+='<div class="it"><b>👥 المشاركون</b>'+(Object.keys(names).map(function(u){return '<div>'+h(names[u].name)+' — '+names[u].n+' سيت</div>'}).join('')||'<div>لا يوجد مشارك بعد</div>')+'</div>';
  x+=mine.map(function(t){return '<div class="it">سيتك<div class="g">'+t.n.map(function(n){return '<b class="'+(r.drawn.indexOf(n)>-1?'m':'')+'">'+n+'</b>'}).join('')+'</div></div>'}).join('');
   $('onRoom').innerHTML=x+'<button class="sec" data-a="out">↩ رجوع</button>';
@@ -2183,7 +2183,7 @@ $('onRoom').onclick=function(e){
  var x=e.target.closest('[data-a]');if(!x)return;var a=x.dataset.a;
  if(a==='out'){leave();return}
  if(a==='go'){if(!room.tickets.length){msg('لازم يُشترى سيت واحد على الأقل.');return}startDraw(rid)}
- if(a==='cancel'&&confirm('إلغاء الغرفة؟'))R(rid).end(rid);
+ if(a==='cancel'&&confirm('حذف الجولة؟'))R(rid).end(rid);
  if(a==='buy'&&!busy){
   busy=true;var id=rid;
   db.runTransaction(function(t){return Promise.all([t.get(R(id)),t.get(P())]).then(function(s){
@@ -2220,6 +2220,9 @@ var removing={};
 function cleanup(){
  if(!admin||!list)return;
  list.docs.forEach(function(d){
+  var o=d.data();
+  /* جولة عالقة من النسخة القديمة: ترجع كوينزاتها وتنحذف وحدها */
+  if(o.state==='playing'&&!o.start){if(!removing[d.id]){removing[d.id]=1;end(d.id)}return}
   var r=d.data(),over=r.state==='cancel'||(r.state==='done'&&!r.start)||(r.start&&Date.now()>r.start+r.order.length*STEP+60000);
   if(!over||removing[d.id])return;removing[d.id]=1;
   R(d.id).collection('chat').get().then(function(q){
@@ -2229,11 +2232,14 @@ function cleanup(){
   }).catch(function(e){delete removing[d.id];fail(e)});
  });
 }
+/* حذف الجولة: ترجع الكوينزات إذا ما بدأ السحب */
 function end(id){
  db.runTransaction(function(t){return t.get(R(id)).then(function(s){
-  var r=s.data();if(r.start||(r.state!=='open'&&r.state!=='playing'))return;
-  pay(t,r.tickets,r.price);t.delete(R(id));
- })}).catch(fail);
+  if(!s.exists)return;var r=s.data();
+  if(r.start)t.set(db.collection('history').doc(id),hist(r));
+  else if(r.state==='open'||r.state==='playing')pay(t,r.tickets,r.price);
+  t.delete(R(id));
+ })}).then(function(){msg('🗑️ انحذفت الجولة')}).catch(fail);
 }
 $('onBack').onclick=function(){stop();$('onOv').hidden=true};
 window.firebase&&firebase.apps.length&&firebase.auth().onAuthStateChanged(function(u){if(!u){stop();$('onOv').hidden=true}});
