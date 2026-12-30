@@ -1922,6 +1922,13 @@ firebase.auth().onAuthStateChanged(function(u){
 #onOv .bd span.on{background:linear-gradient(135deg,#7c3aed,#ec4899);color:#fff}
 #onOv .bd span.last{background:#f59e0b;color:#111;transform:scale(1.25);box-shadow:0 0 14px #f59e0b}
 #onOv .nb{width:110px;height:110px;margin:auto;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:52px;font-weight:900;color:#fff;background:radial-gradient(circle at 35% 30%,#ec4899,#7c3aed);box-shadow:0 8px 24px #7c3aed66}
+#onOv.in #onBack,#onOv.in h2,#onOv.in #onMe{display:none}
+#onOv .stage{background:linear-gradient(160deg,#1e1048,#3b1670);color:#fff;border:2px solid #f5c542;border-radius:20px;padding:12px 8px;display:flex;flex-direction:column;gap:10px}
+#onOv .stage .bd{gap:5px}
+#onOv .stage .bd span{background:#ffffff1c;color:#ffffffa6;font-size:15px}
+#onOv .stage .bd span.on{background:#fff;color:#3b1670}
+#onOv .stage .bd span.last{background:#f5c542;color:#111}
+#onOv .stage .nb{background:radial-gradient(circle at 35% 30%,#ffe58a,#f59e0b);color:#2a1055}
 </style>
 <div id="onOv" hidden><div class="box">
  <button class="sec" id="onBack">→ رجوع</button>
@@ -1967,7 +1974,7 @@ function start(){
  stop();msg('');
  function ping(){P().update({seen:Date.now()}).catch(fail);showPeople()}
  ping();beat=setInterval(function(){ping();showHours();render()},25000);
- subs.push(P().onSnapshot(function(s){me=s.data();if(!me)return;$('onMe').innerHTML='👤 '+h(me.name)+' — 🪙 <span class="cn">'+(me.coins-held())+'</span>'+(admin?' — 👑 الإدارة':'<div class="hint">للتسلية فقط: الكوينزات مجانية من الإدارة، لا تُشترى ولا تُحوَّل.</div><div class="hint">معرّفك الكامل: <span dir="ltr">'+uid+'</span></div>')+'<div>ID: <b>'+sid(uid)+'</b></div>';render()},fail));
+ subs.push(P().onSnapshot(function(s){me=s.data();if(!me)return;$('onMe').innerHTML='👤 '+h(me.name)+' — 🪙 <span class="cn">'+(me.coins-held())+'</span>'+(admin?' 👑':'');render()},fail));
  subs.push(db.collection('players').orderBy('seen','desc').limit(200).onSnapshot(function(q){people=q.docs.map(function(d){var v=d.data();v.id=d.id;return v});showPeople();if(admin)showAsks()},fail));
  subs.push(db.collection('config').doc('hours').onSnapshot(function(d){hours=d.exists?d.data():{from:0,to:0};showHours();render()},fail));
  subs.push(db.collection('rooms').orderBy('at','desc').limit(20).onSnapshot(showRooms,fail));
@@ -2034,7 +2041,7 @@ $('onNew').onclick=function(){
  r.set({host:uid,hostName:me.name,price:PRICE,state:'open',pot:0,tickets:[],uids:[],drawn:[],winners:[],at:Date.now()}).then(function(){enter(r.id)}).catch(fail);
 };
 function enter(id){
- leave();rid=id;$('onLobby').hidden=true;$('onRoom').hidden=false;msg('');
+ leave();rid=id;$('onLobby').hidden=true;$('onRoom').hidden=false;$('onOv').classList.add('in');$('onOv').scrollTop=0;msg('');
  roomSub=R(id).onSnapshot(function(s){room=s.data();render()},fail);
  shown=-1;
  draw=setInterval(function(){
@@ -2045,23 +2052,20 @@ function enter(id){
   if(!first){if(r.state==='done'){speak('مبروك '+r.winners.map(function(w){return w.name}).join(' و '));showMe()}else speak('الرقم '+r.drawn[r.drawn.length-1])}
  },300);
 }
-function leave(){if(roomSub)roomSub();roomSub=null;clearInterval(draw);rid=room=null;$('onLobby').hidden=false;$('onRoom').hidden=true}
+function leave(){if(roomSub)roomSub();roomSub=null;clearInterval(draw);rid=room=null;$('onLobby').hidden=false;$('onRoom').hidden=true;$('onOv').classList.remove('in')}
 function render(){
  if(!room||!me)return;
  var r=view(room),host=admin,mine=r.tickets.filter(function(t){return t.uid===uid}),last=r.drawn[r.drawn.length-1];
- var x='<button class="sec" data-a="out">↩ قائمة الغرف</button><h3>غرفة '+h(r.hostName)+'</h3><div>👥 المشاركون: '+Object.keys(r.tickets.reduce(function(o,t){o[t.uid]=1;return o},{})).length+' — 🎟️ السيتات: '+r.tickets.length+'</div><div>💰 الجائزة: '+r.pot+' 🪙</div>';
- if(r.state==='open'&&isOpen())x+='<button data-a="buy">🎟️ اشترِ سيت بـ '+r.price+' 🪙</button>';
+ var bd='';for(var i=1;i<=90;i++)bd+='<span class="'+(i===last?'last':r.drawn.indexOf(i)>-1?'on':'')+'">'+i+'</span>';
+ var x='<div class="stage"><div class="nb">'+(last||'?')+'</div>';
+ if(r.state==='done')x+='<div style="font-size:22px;font-weight:900">🏆 '+r.winners.map(function(w){return h(w.name)}).join(' + ')+'</div>';
+ x+='<div class="bd">'+bd+'</div><div>🎟️ '+r.tickets.length+' سيت — 💰 '+r.pot+' 🪙</div></div>';
+ if(r.state==='cancel')x+='<div class="it">أُلغيت الجولة ورجعت الكوينز.</div>';
+ if(r.state==='open'&&isOpen())x+='<button data-a="buy">🎟️ اشترِ سيت بـ '+r.price+' 🪙 (رصيدك '+(me.coins-held())+')</button>';
  if(r.state==='open'&&host)x+='<button data-a="go">▶ ابدأ السحب</button>';
- if((r.state==='open'||(r.state==='playing'&&!r.start))&&host)x+='<button class="sec" data-a="cancel">✖ إلغاء الغرفة وإرجاع الكوينز</button>';
- if(r.state!=='open'){
-  var bd='';for(var i=1;i<=90;i++)bd+='<span class="'+(i===last?'last':r.drawn.indexOf(i)>-1?'on':'')+'">'+i+'</span>';
-  if(last)x+='<div class="nb">'+last+'</div><div>خرج '+r.drawn.length+' من 90</div>';
-  x+='<div class="it bd">'+bd+'</div>';
- }
- if(r.state==='done')x+='<div class="it">🏆 الفائز: '+r.winners.map(function(w){return h(w.name)}).join(' + ')+'</div>';
- if(r.state==='cancel')x+='<div class="it">أُلغيت الغرفة ورجعت الكوينز.</div>';
+ if((r.state==='open'||(r.state==='playing'&&!r.start))&&host)x+='<button class="sec" data-a="cancel">✖ إلغاء الجولة</button>';
  x+=mine.map(function(t){return '<div class="it">سيتك<div class="g">'+t.n.map(function(n){return '<b class="'+(r.drawn.indexOf(n)>-1?'m':'')+'">'+n+'</b>'}).join('')+'</div></div>'}).join('');
- $('onRoom').innerHTML=x;
+  $('onRoom').innerHTML=x+'<button class="sec" data-a="out">↩ رجوع</button>';
 }
 $('onRoom').onclick=function(e){
  var x=e.target.closest('[data-a]');if(!x)return;var a=x.dataset.a;
