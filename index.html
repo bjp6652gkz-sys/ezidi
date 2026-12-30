@@ -1947,6 +1947,7 @@ firebase.auth().onAuthStateChanged(function(u){
   <div id="onAdmin" hidden><div class="it"><b>⏰ وقت اللعب</b><label class="hint">من<input id="onFrom" type="datetime-local"></label><label class="hint">إلى<input id="onTo" type="datetime-local"></label><button id="onSave">حفظ الوقت</button> <button class="sec" id="onClose">🔒 أغلق الآن</button></div><div class="it"><b>📥 طلبات الكوينزات</b><div id="onAsks"></div></div><button id="onNew">➕ افتح لعبة جديدة (السيت 5000 🪙)</button>
   </div>
   <div id="onRooms"></div>
+  <div class="it"><b>📅 ترتيب الأبطال</b><div><button class="sec" data-per="d">اليوم</button> <button class="sec" data-per="w">الأسبوع</button> <button class="sec" data-per="m">الشهر</button></div><div id="onPer"></div><img id="onCert" alt="شهادة" style="width:100%;margin-top:8px" hidden></div>
   <div class="it"><b>🏆 أبطال الدمبلة</b><div><button class="sec" data-per="day">اليوم</button> <button class="sec" data-per="week">الأسبوع</button> <button class="sec" data-per="month">الشهر</button></div><div id="onTop"></div><img id="onCert" alt="شهادة تكريم" style="max-width:100%" hidden></div>
   <div class="it"><b>💎 ألماسي: <span id="onDiam">0</span></b><div class="hint">الألماس يبقى بحسابك ويفتح لك ألقاباً: ⭐ 5000 • 🥇 20000 • 👑 50000</div><button id="onConv">حوّل 5000 🪙 إلى 5000 💎</button></div>
  </div>
@@ -2076,6 +2077,40 @@ $('onSend').onclick=function(){
  var text=$('onText').value.trim();if(!text||!rid)return;$('onText').value='';
  R(rid).collection('chat').add({uid:uid,name:me.name,text:text.slice(0,200),at:Date.now()}).catch(fail);
 };
+var perList=[],perName='';
+function since(k){
+ var d=new Date();d.setHours(0,0,0,0);
+ if(k==='w')d.setDate(d.getDate()-(d.getDay()+1)%7); /* الأسبوع يبدأ السبت */
+ if(k==='m')d.setDate(1);
+ return d.getTime();
+}
+document.querySelector('#onLobby').addEventListener('click',function(e){
+ var b=e.target.closest('[data-per]');
+ if(b){
+  var k=b.dataset.per;perName={d:'بطل اليوم',w:'بطل الأسبوع',m:'بطل الشهر'}[k];$('onCert').hidden=true;
+  db.collection('rooms').where('start','>=',since(k)).get().then(function(q){
+   var c={};q.docs.forEach(function(x){var r=view(x.data());if(r.state!=='done')return;var seen={};
+    r.winners.forEach(function(w){if(seen[w.uid])return;seen[w.uid]=1;c[w.uid]=c[w.uid]||{uid:w.uid,name:w.name,n:0};c[w.uid].n++})});
+   perList=Object.keys(c).map(function(u){return c[u]}).sort(function(a,b){return b.n-a.n}).slice(0,10);
+   $('onPer').innerHTML=perList.map(function(x,i){return '<div>'+(['🥇','🥈','🥉'][i]||(i+1))+' '+h(x.name)+' — '+x.n+' فوز'+(i<3&&(admin||x.uid===uid)?' <button class="sec" data-cert="'+i+'">📜 شهادة</button>':'')+'</div>'}).join('')||'<div class="hint">لا يوجد فائز في هذه الفترة.</div>';
+  }).catch(fail);
+ }
+ var c=e.target.closest('[data-cert]');if(c)certificate(+c.dataset.cert);
+});
+function certificate(i){
+ var w=perList[i],c=document.createElement('canvas');c.width=1200;c.height=850;var g=c.getContext('2d');
+ g.fillStyle='#1e1048';g.fillRect(0,0,1200,850);g.strokeStyle='#f5c542';g.lineWidth=14;g.strokeRect(30,30,1140,790);g.lineWidth=3;g.strokeRect(55,55,1090,740);
+ g.textAlign='center';g.direction='rtl';
+ function line(t,y,size,color){g.fillStyle=color||'#fff';g.font='bold '+size+'px system-ui';g.fillText(t,600,y,1040)}
+ line('🏆 شهادة تقدير 🏆',180,70,'#f5c542');
+ line('تُمنح هذه الشهادة إلى',290,38);
+ line(w.name,400,90,'#ffe58a');
+ line('لحصوله على المركز '+['الأول','الثاني','الثالث'][i]+' — '+perName,510,44);
+ line('في لعبة الدمبلة بعدد '+w.n+' فوز',580,38);
+ line('التاريخ: '+new Date().toLocaleDateString('ar-IQ'),700,30);
+ line('إدارة اللعبة: محسن',750,32,'#f5c542');
+ $('onCert').src=c.toDataURL('image/png');$('onCert').hidden=false;msg('اضغط مطولاً على الشهادة لحفظها.');
+}
 function showPeople(){
  var on=people.filter(function(p){return Date.now()-p.seen<70000});
  $('onPeople').innerHTML=on.map(function(p){return h(p.name)}).join(' • ')||'لا يوجد أحد حالياً';
