@@ -1968,7 +1968,7 @@ firebase.auth().onAuthStateChanged(function(u){
    <div class="it"><b>💎 ألماسي: <span id="onDiam">0</span></b><div class="hint">للألقاب فقط: ⭐ 5000 • 🥇 20000 • 👑 50000</div><button id="onConv">حوّل 5000 🪙 إلى 5000 💎</button></div>
   </section>
   <section data-sec="adm" hidden><div id="onAdmin" hidden>
-   <button id="onNew">➕ افتح جولة جديدة (السيت 5000 🪙)</button>
+   <div class="it"><b>🎟️ سعر السيت</b><input id="onPrice" type="number" inputmode="numeric" min="1" max="1000000" value="5000" aria-label="سعر السيت"><button id="onNew">➕ افتح جولة جديدة</button></div>
    <div class="it"><b>⏰ وقت اللعب</b><label class="hint">من<input id="onFrom" type="datetime-local"></label><label class="hint">إلى<input id="onTo" type="datetime-local"></label><button id="onSave">حفظ الوقت</button><button class="sec" id="onClose">🔒 أغلق الآن</button></div>
    <div class="it"><b>📥 طلبات الكوينزات</b><div id="onAsks"></div></div>
   </div></section>
@@ -2005,7 +2005,7 @@ function stop(){subs.forEach(function(f){f()});subs=[];leave();clearInterval(bea
 function start(){
  stop();msg('');
  function ping(){P().update({seen:Date.now()}).catch(fail);showPeople()}
- var fresh=setInterval(function(){if(list)showRooms(list)},2000);subs.push(function(){clearInterval(fresh)});
+ var fresh=setInterval(function(){if(list){showRooms(list);cleanup()}},2000);subs.push(function(){clearInterval(fresh)});
  loadTop();var tops=setInterval(loadTop,20000);subs.push(function(){clearInterval(tops)});
  ping();beat=setInterval(function(){ping();showHours();render()},25000);
  subs.push(P().onSnapshot(function(s){me=s.data();if(!me)return;$('onDiam').textContent=me.diam||0;$('onWait').textContent=me.ask>0?'⏳ طلبك ('+me.ask+') بانتظار موافقة الإدارة':'';$('onMe').innerHTML=title(me)+' '+h(me.name)+' — 🪙 <span class="cn">'+(me.coins-held())+'</span>'+(admin?' 👑':'');render()},fail));
@@ -2056,13 +2056,13 @@ function since(){
 }
 function showTop(){
  var c={};won.forEach(function(r){
-  if(!r.start||view(r).state!=='done')return;
+  if(!(r.end<=Date.now()))return;
   var seen={};r.winners.forEach(function(w){if(seen[w.uid])return;seen[w.uid]=1;(c[w.uid]=c[w.uid]||{name:w.name,n:0}).n++});
  });
  top=Object.keys(c).map(function(k){return c[k]}).sort(function(a,b){return b.n-a.n}).slice(0,10);
  $('onTop').innerHTML=top.map(function(x,i){return '<div>'+(['🥇','🥈','🥉'][i]||(i+1))+' '+h(x.name)+' — '+x.n+' فوز '+(admin?'<button class="sec" data-cert="'+i+'">🎖️ شهادة</button>':'')+'</div>'}).join('')||'<div class="hint">لا يوجد فائز بعد.</div>';
 }
-function loadTop(){db.collection('rooms').where('start','>=',since()).get().then(function(q){won=q.docs.map(function(d){return d.data()});showTop()}).catch(fail)}
+function loadTop(){db.collection('history').where('start','>=',since()).get().then(function(q){won=q.docs.map(function(d){return d.data()});showTop()}).catch(fail)}
 function certificate(x,rank){
  var c=document.createElement('canvas');c.width=1200;c.height=850;var g=c.getContext('2d');
  g.fillStyle='#1e1048';g.fillRect(0,0,1200,850);
@@ -2142,12 +2142,13 @@ $('onRooms').onclick=function(e){var x=e.target.closest('[data-id]');if(x)enter(
 $('onNew').onclick=function(){
  if(!admin)return;
  if(!isOpen()){msg('حدد وقت اللعب واحفظه أولاً.');return}
+ var price=Math.floor(+$('onPrice').value);if(!(price>0&&price<=1000000)){msg('اكتب سعراً بين 1 ومليون.');return}
  var r=db.collection('rooms').doc();
- r.set({host:uid,hostName:me.name,price:PRICE,state:'open',pot:0,tickets:[],uids:[],drawn:[],winners:[],at:Date.now()}).then(function(){enter(r.id)}).catch(fail);
+ r.set({host:uid,hostName:me.name,price:price,state:'open',pot:0,tickets:[],uids:[],drawn:[],winners:[],at:Date.now()}).then(function(){enter(r.id)}).catch(fail);
 };
 function enter(id){
  leave();rid=id;$('onLobby').hidden=true;$('onRoom').hidden=false;$('onOv').classList.add('in');$('onOv').scrollTop=0;msg('');
- roomSub=R(id).onSnapshot(function(s){room=s.data();render()},fail);
+ roomSub=R(id).onSnapshot(function(s){if(!s.exists){leave();msg('انتهت الجولة وانحذفت.');return}room=s.data();render()},fail);
  shown=-1;openChat(id);
  draw=setInterval(function(){
   if(!room||!room.start)return;
@@ -2204,6 +2205,7 @@ function startDraw(id){
   var min=Math.min.apply(null,r.tickets.map(end)),w=r.tickets.filter(function(k){return end(k)===min});
   t.update(R(id),{state:'playing',order:all.slice(0,min+1),start:Date.now(),winners:w.map(function(k){return{uid:k.uid,name:k.name}})});
   pay(t,w,Math.floor(r.pot/w.length));
+  t.set(db.collection('history').doc(id),hist({start:Date.now(),order:all.slice(0,min+1),winners:w.map(function(k){return{uid:k.uid,name:k.name}})}));
   w.map(function(k){return k.uid}).filter(function(u,i,a){return a.indexOf(u)===i}).forEach(function(u){t.update(db.collection('players').doc(u),{wins:firebase.firestore.FieldValue.increment(1)})});
  })}).catch(fail);
 }
@@ -2212,10 +2214,25 @@ function pay(t,list,each){
  var sum={};list.forEach(function(k){sum[k.uid]=(sum[k.uid]||0)+each});
  Object.keys(sum).forEach(function(u){t.update(db.collection('players').doc(u),{coins:firebase.firestore.FieldValue.increment(sum[u])})});
 }
+function hist(r){return{start:r.start,end:r.start+r.order.length*STEP,winners:r.winners}}
+/* جهاز الإدارة يحذف الجولة المنتهية بعد دقيقة، وقائمة الفائزين تبقى للترتيب */
+var removing={};
+function cleanup(){
+ if(!admin||!list)return;
+ list.docs.forEach(function(d){
+  var r=d.data(),over=r.state==='cancel'||(r.state==='done'&&!r.start)||(r.start&&Date.now()>r.start+r.order.length*STEP+60000);
+  if(!over||removing[d.id])return;removing[d.id]=1;
+  R(d.id).collection('chat').get().then(function(q){
+   var b=db.batch();q.docs.forEach(function(m){b.delete(m.ref)});
+   if(r.start)b.set(db.collection('history').doc(d.id),hist(r));
+   b.delete(R(d.id));return b.commit();
+  }).catch(function(e){delete removing[d.id];fail(e)});
+ });
+}
 function end(id){
  db.runTransaction(function(t){return t.get(R(id)).then(function(s){
   var r=s.data();if(r.start||(r.state!=='open'&&r.state!=='playing'))return;
-  t.update(R(id),{state:'cancel'});pay(t,r.tickets,r.price);
+  pay(t,r.tickets,r.price);t.delete(R(id));
  })}).catch(fail);
 }
 $('onBack').onclick=function(){stop();$('onOv').hidden=true};
