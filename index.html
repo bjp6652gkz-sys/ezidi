@@ -1953,8 +1953,8 @@ b.onclick=function(){
   if(s.exists)return;
   var n=(prompt('اكتب اسمك الذي يظهر للاعبين')||'').trim().slice(0,20)||'لاعب';
   return P().set({name:n,coins:0,seen:Date.now()});
- }).then(function(){return db.collection('admins').doc(uid).get()}).then(function(a){
-  admin=a.exists;$('onAdmin').hidden=!admin;$('onAsk').hidden=admin;start();
+ }).then(function(){}).then(function(){
+  admin=uid==='u4Q6EnAoATRBqMu34WdvZPP3qMF2';$('onAdmin').hidden=!admin;$('onAsk').hidden=admin;start();
  }).catch(fail);
 };
 function stop(){subs.forEach(function(f){f()});subs=[];leave();clearInterval(beat)}
