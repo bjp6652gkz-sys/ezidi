@@ -1971,7 +1971,7 @@ firebase.auth().onAuthStateChanged(function(u){
    <div class="wallet-balance coin-balance"><span class="wallet-icon">₿</span><div><small>كوينزاتي</small><strong id="onCoinsView">0</strong></div></div>
    <div class="wallet-balance diamond-balance"><span class="wallet-icon">💎</span><div><small>ألماساتي</small><strong id="onDiamView">0</strong></div></div>
   </div>
-  <div class="wallet-id">🆔 الآيدي الخاص: <b id="onPlayerId">—</b> <button type="button" class="sec" id="onCopyId" style="padding:6px 10px;margin-inline-start:8px">📋 نسخ الآيدي</button></div>
+  <div class="wallet-id">🆔 الآيدي الخاص: <b id="onPlayerId">—</b> <button type="button" id="onCopyPlayerId" class="sec">نسخ الآيدي</button></div>
  </div>
  <div id="onMsg" role="status"></div>
  <div id="onLobby">
@@ -2009,42 +2009,10 @@ function fail(e){msg(e&&e.code==='permission-denied'?'⚠️ أضف قواعد F
 function P(){return db.collection('players').doc(uid)}
 function R(id){return db.collection('rooms').doc(id)}
 function h(t){return esc(String(t))}
-function sid(u){return u.slice(0,6).toUpperCase()}
-function makeNumericPlayerId(){
- var a=new Uint32Array(1);
- if(window.crypto&&crypto.getRandomValues)crypto.getRandomValues(a);else a[0]=Math.floor(Math.random()*4294967295);
- return String(1000000000+(a[0]%9000000000));
-}
-function ensureNumericPlayerId(){
- return P().get().then(function(s){
-  if(!s.exists)throw new Error('الحساب غير موجود.');
-  var v=s.data()||{};
-  if(/^\d{10}$/.test(String(v.playerId||'')))return String(v.playerId);
-  var candidate=makeNumericPlayerId(),idRef=db.collection('playerIds').doc(candidate);
-  return db.runTransaction(function(t){
-   return t.get(idRef).then(function(ix){
-    if(ix.exists)throw new Error('ID_COLLISION');
-    t.set(idRef,{uid:uid,createdAt:Date.now()});
-    t.update(P(),{playerId:candidate});
-    return candidate;
-   });
-  }).catch(function(e){if(e&&e.message==='ID_COLLISION')return ensureNumericPlayerId();throw e;});
- });
-}
-function copyPlayerId(){
- var value=String(me&&me.playerId||$('onPlayerId').textContent||'').trim();
- if(!/^\d{10}$/.test(value)){msg('الآيدي غير جاهز، انتظر لحظة.');return}
- function done(){msg('✅ تم نسخ الآيدي: '+value)}
- if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(value).then(done).catch(function(){fallbackCopy(value,done)})}
- else fallbackCopy(value,done);
-}
-function fallbackCopy(value,done){
- var x=document.createElement('textarea');x.value=value;x.style.position='fixed';x.style.opacity='0';document.body.appendChild(x);x.select();
- try{if(document.execCommand('copy'))done();else msg('تعذر النسخ تلقائياً، اضغط مطولاً على الآيدي لنسخه.')}catch(e){msg('تعذر النسخ تلقائياً، اضغط مطولاً على الآيدي لنسخه.')}
- document.body.removeChild(x);
-}
-$('onCopyId').onclick=copyPlayerId;
+function sid(u){var x=String(u||''),n=2166136261;for(var i=0;i<x.length;i++){n^=x.charCodeAt(i);n=Math.imul(n,16777619)}return String((n>>>0)%9000000000+1000000000)}
 function ticket(){var a=[];for(var i=1;i<=90;i++)a.push(i);return shuffle(a).slice(0,15)}
+
+$('onCopyPlayerId').onclick=function(){var val=$('onPlayerId').textContent;if(!/^[0-9]{10}$/.test(val)){msg('الآيدي غير جاهز بعد');return}if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(val).then(function(){msg('تم نسخ الآيدي')}).catch(function(){msg('تعذّر النسخ، اضغط مطولاً على الرقم')})}else{var t=document.createElement('textarea');t.value=val;document.body.appendChild(t);t.select();try{document.execCommand('copy');msg('تم نسخ الآيدي')}catch(e){msg('انسخ الرقم يدوياً')}t.remove()}};
 
 b.onclick=function(){
  if(!window.firebase||!firebase.apps.length||!firebase.auth().currentUser){winBox('<b>سجّل الدخول بحسابك أولاً وتأكد من الإنترنت.</b>');return}
@@ -2052,15 +2020,15 @@ b.onclick=function(){
  P().get().then(function(s){
   if(s.exists){
    var v=s.data()||{},fix={};
-   if(!v.playerId)fix.playerId='';
+   if(!v.playerId)fix.playerId=sid(uid);
    if(typeof v.coins!=='number')fix.coins=0;
    if(typeof v.diam!=='number')fix.diam=0;
    if(Object.keys(fix).length)return P().update(fix);
    return;
   }
   var n=(prompt('اكتب اسمك الذي يظهر للاعبين')||'').trim().slice(0,20)||'لاعب';
-  return P().set({name:n,coins:0,diam:0,playerId:'',seen:Date.now()});
- }).then(function(){return ensureNumericPlayerId()}).then(function(){
+  return P().set({name:n,coins:0,diam:0,playerId:sid(uid),seen:Date.now()});
+ }).then(function(){}).then(function(){
   admin=uid==='u4Q6EnAoATRBqMu34WdvZPP3qMF2';$('onAdmin').hidden=!admin;$('onAdmTab').hidden=!admin;$('onAsk').parentNode.hidden=admin;tab('play');start();
  }).catch(fail);
 };
@@ -2071,7 +2039,7 @@ function start(){
  var fresh=setInterval(function(){if(list){showRooms(list);cleanup()}},2000);subs.push(function(){clearInterval(fresh)});
  loadTop();var tops=setInterval(loadTop,20000);subs.push(function(){clearInterval(tops)});
  ping();beat=setInterval(function(){ping();showHours();render()},25000);
- subs.push(P().onSnapshot(function(s){me=s.data();if(!me)return;$('onDiam').textContent=me.diam||0;$('onCoinsView').textContent=(me.coins||0).toLocaleString('en-US');$('onDiamView').textContent=(me.diam||0).toLocaleString('en-US');$('onPlayerId').textContent=/^\d{10}$/.test(String(me.playerId||''))?me.playerId:'جارٍ إنشاء الآيدي…';$('onWait').textContent=me.ask>0?'⏳ طلبك ('+me.ask+') بانتظار موافقة الإدارة':'';$('onDiamWait').textContent=me.diamAsk>0?'⏳ طلب إرسال '+me.diamAsk+' 💎 بانتظار موافقة الإدارة':'';$('onMe').innerHTML=title(me)+' '+h(me.name)+' — 🪙 <span class="cn">'+(me.coins-held())+'</span>'+(admin?' 👑':'');render()},fail));
+ subs.push(P().onSnapshot(function(s){me=s.data();if(!me)return;$('onDiam').textContent=me.diam||0;$('onCoinsView').textContent=(me.coins||0).toLocaleString('en-US');$('onDiamView').textContent=(me.diam||0).toLocaleString('en-US');$('onPlayerId').textContent=/^[0-9]{10}$/.test(String(me.playerId||''))?me.playerId:sid(uid);$('onWait').textContent=me.ask>0?'⏳ طلبك ('+me.ask+') بانتظار موافقة الإدارة':'';$('onDiamWait').textContent=me.diamAsk>0?'⏳ طلب إرسال '+me.diamAsk+' 💎 بانتظار موافقة الإدارة':'';$('onMe').innerHTML=title(me)+' '+h(me.name)+' — 🪙 <span class="cn">'+(me.coins-held())+'</span>'+(admin?' 👑':'');render()},fail));
  subs.push(db.collection('players').orderBy('seen','desc').limit(200).onSnapshot(function(q){people=q.docs.map(function(d){var v=d.data();v.id=d.id;return v});showPeople();if(admin){showAsks();showDiamAsks()}},fail));
  subs.push(db.collection('config').doc('hours').onSnapshot(function(d){hours=d.exists?d.data():{from:0,to:0};showHours();render()},fail));
  loadTop();
@@ -2184,7 +2152,6 @@ $('onConvAmt').oninput=function(){
 $('onConv').onclick=function(){
  var amount=Math.floor(+$('onConvAmt').value||0);
  if(amount<=0){msg('اكتب عدد الكوينزات التي تريد تحويلها.');return}
- if(amount%5!==0){msg('اجعل عدد الكوينزات من مضاعفات 5 حتى يكون التحويل مضبوطاً.');return}
  var diamonds=conversionDiamonds(amount);
  if(diamonds<=0){msg('المبلغ قليل جداً للتحويل.');return}
  db.runTransaction(function(t){return t.get(P()).then(function(s){
