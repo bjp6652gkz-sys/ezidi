@@ -2266,7 +2266,7 @@ $('onRoom').onclick=function(e){
    if(r.state!=='open')throw new Error('بدأ السحب، انتظر الجولة القادمة.');
    if(p.coins<r.price)throw new Error('كوينزاتك لا تكفي.');
    if(r.tickets.length>=200)throw new Error('امتلأت الغرفة.');
-   t.update(P(),{coins:p.coins-r.price});
+   t.update(P(),{coins:p.coins-r.price,lastPurchaseRoom:id,lastPurchaseAmount:r.price,lastPurchaseAt:Date.now()});
    t.update(R(id),{tickets:r.tickets.concat({uid:uid,name:p.name,n:ticket()}),pot:r.pot+r.price,uids:firebase.firestore.FieldValue.arrayUnion(uid)});
   })}).then(function(){msg('✅ اشتريت سيت')}).catch(fail).then(function(){busy=false});
  }
