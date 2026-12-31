@@ -172,4 +172,2208 @@ body.ns .menuBtn.l,body.ns #setsBtn,body.ns #modeLbl,body.ns #totalLbl,body.ns #
   <input id="venueIn" placeholder="مثال: كافيتيريا النخيل" maxlength="40" style="width:100%" oninput="setVenue(this.value)">
   <div class="sec-t">🎨 خلفية اللوحات</div>
   <div class="themes" id="themes"></div>
-  <input type="file" id="bgFile" accept="image/*" style="display:none" onchange="addCustomBg
+  <input type="file" id="bgFile" accept="image/*" style="display:none" onchange="addCustomBg(this.files[0]);this.value=''">
+  <div class="hint">📷 اختر صورة من جوالك (مثل تصميم نزّلته من كانفا) لتصير خلفية</div>
+  <div class="sec-t">💾 نسخة احتياطية (للملف المفتوح من الجهاز)</div>
+  <div class="row"><button class="sec" style="flex:1" onclick="bkExport()">⬇️ حفظ في ملف</button><button class="sec" style="flex:1" onclick="document.getElementById('bkFile').click()">⬆️ استرجاع</button></div>
+  <input type="file" id="bkFile" accept=".json,.txt,application/json" style="display:none" onchange="bkImport(this.files[0]);this.value=''">
+  <button class="sec full" id="sndBtn" onclick="toggleSnd()">🔊 الصوت</button>
+  <button class="full" onclick="resetGame()">↻ لعبة جديدة</button>
+  <button class="sec full" onclick="goHome()">🏠 الصفحة الرئيسية</button>
+  <button class="sec full" onclick="openMenu(false)">إغلاق</button>
+</div>
+
+<div class="over" id="ask" style="z-index:30"><div class="in"><p id="askT" style="font-size:19px;line-height:1.6"></p><div class="row" style="justify-content:center"><button id="askY">نعم</button><button class="sec" onclick="closeAsk()">إلغاء</button></div></div></div>
+<div class="drawer" id="histDrawer">
+  <h3>📜 الجولات السابقة</h3>
+  <div class="hint">كل جولة تنحفظ تلقائياً. افتحها وكمّل السحب منها.</div>
+  <div id="histList"></div>
+  <button class="sec full" onclick="clearRounds()">🗑 مسح السجل</button>
+  <button class="sec full" onclick="openHist(false)">إغلاق</button>
+</div>
+
+<div class="over" id="over"><div class="in">
+  <h2 id="wt">🏆 دمبلة!</h2>
+  <div class="hint">الفائز</div>
+  <p id="wn"></p>
+  <div class="hint" id="prize" style="font-size:20px;font-weight:700;color:var(--acc)"></div>
+  <div id="confirmBox" style="margin:10px 0;text-align:right"></div>
+  <div class="row" style="justify-content:center"><button id="confBtn" onclick="showConfirm()">✅ تأكيد</button><button class="sec" onclick="continueGame()">▶ كمّل السحب</button><button class="sec" onclick="document.getElementById('over').classList.remove('show')">إغلاق</button></div>
+</div></div>
+
+<div class="genov" id="genOv"><div class="gbar"><button class="sec" onclick="openGen(false)">→ رجوع</button><b>🏭 مولّد السيتات</b></div><iframe id="genFrame" allow="web-share; clipboard-write" title="مولّد السيتات"></iframe></div>
+<div class="genov" id="scanOv"><div class="gbar"><button class="sec" onclick="openScan(false)">→ رجوع</button><b>🔍 فحص الكود</b></div><iframe id="scanFrame" allow="camera" title="فحص الكود"></iframe></div>
+<script type="text/plain" id="scanSrc"><!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ماسح الباركود</title>
+<style>
+:root{color-scheme:light dark;--bg:#f3f1ec;--card:#fff;--ink:#101a38;--mut:#69708a;--line:#e2d6b4;--main:#14234d;--gold:#b8902f;--hi:#f3d77a;--ok:#126b4a;--warn:#92580a;--bad:#a81f33}
+@media (prefers-color-scheme:dark){:root{--bg:#080e22;--card:#111a38;--ink:#f4efe0;--mut:#9aa3c0;--line:#4d4327;--main:#22356b;--gold:#d9b44a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Geeza Pro",Tahoma,sans-serif}
+main{max-width:520px;margin:auto;padding:14px}
+button,input{font:inherit;min-height:46px;padding:8px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink)}
+button{font-weight:bold}
+button.on{background:linear-gradient(135deg,var(--main),#0b1534);color:var(--hi);border-color:var(--gold)}
+.row{display:flex;gap:8px;margin-bottom:10px}
+.row>*{flex:1;min-width:0}
+.row>button.fit{flex:0 0 auto}
+.tabs{padding:5px;border:1px solid var(--line);border-radius:18px;background:var(--card)}
+.tabs>button{border-color:transparent}
+#reader{background:#000;border-radius:18px;overflow:hidden;margin-bottom:10px}
+#reader:not(:empty){border:2px solid var(--gold)}
+#result{padding:16px;border:2px solid var(--gold);border-radius:18px;text-align:center;font-weight:bold;font-size:19px;background:var(--card);margin-bottom:10px;word-break:break-all}
+#result.ok{background:var(--ok);color:#fff}#result.warn{background:var(--warn);color:#fff}#result.bad{background:var(--bad);color:#fff}
+h2{font-size:21px;margin:22px 0 10px;padding-bottom:6px;border-bottom:2px solid var(--gold)}
+.file{background:var(--card);border:1px solid var(--line);border-radius:18px;margin-bottom:12px;overflow:hidden}
+.file.cur{border:2px solid var(--gold)}
+.head{display:flex;align-items:center;gap:10px;padding:12px;background:linear-gradient(135deg,var(--main),#0b1534);color:#fff;cursor:pointer}
+.head .ic{font-size:28px}
+.head .t{flex:1;min-width:0;word-break:break-word}
+.head b{display:block;color:var(--hi)}
+.head small{opacity:.85}
+.head button{background:transparent;color:var(--hi);border-color:var(--hi);min-height:40px}
+.body{padding:12px}
+.body .row>button{font-size:15px;padding:6px}
+button.danger{color:#d9364c}
+ol{padding:0;margin:0;list-style:none;max-height:320px;overflow-y:auto}
+li{display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid var(--line);direction:ltr}
+li i{font-style:normal;color:var(--gold);min-width:30px}
+li span{flex:1;word-break:break-all}
+li button{min-height:36px;padding:2px 12px;color:#d9364c}
+.empty{color:var(--mut);text-align:center;margin:6px 0}
+#ask{position:fixed;inset:0;z-index:50;background:rgba(5,10,25,.7);display:flex;align-items:center;justify-content:center;padding:20px}
+#ask[hidden]{display:none}
+#ask>div{width:100%;max-width:340px;background:var(--card);border:2px solid var(--gold);border-radius:20px;padding:18px;text-align:center}
+#askT{font-weight:bold;word-break:break-word}
+#askY{background:var(--bad);color:#fff}
+.group{margin-bottom:12px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px}
+.group>button{width:100%;margin:6px 0}
+.group input[type=checkbox]{width:24px;height:24px;min-height:0;flex:0 0 auto;accent-color:var(--gold)}
+label.all{display:flex;align-items:center;gap:10px;font-weight:bold}
+</style>
+<style id="nocopy">*{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}input,textarea{-webkit-user-select:text!important;user-select:text!important;-webkit-touch-callout:default!important}</style>
+<script>['contextmenu','selectstart','copy','cut','dragstart'].forEach(function(n){document.addEventListener(n,function(e){var t=e.target;if(!(t&&t.closest&&t.closest('input,textarea')))e.preventDefault()},true)})<\/script>
+</head>
+<body>
+<main>
+<nav class="row tabs"><button id="nScan" class="on">📷 المسح</button><button id="nFiles">🗂️ ملفاتي</button><button id="nArc">🛡️ الاحتياطي</button></nav>
+<div id="pScan">
+<div class="row tabs"><button id="tAdd" class="on">💾 مسح وحفظ</button><button id="tCheck">🔍 فحص</button></div>
+<div id="reader"></div>
+<div id="fileReader" hidden></div>
+<div id="result" aria-live="assertive">افتح الكاميرا أو اكتب الكود</div>
+<img id="pic" alt="صورة السيت" hidden style="width:100%;border-radius:18px;margin-bottom:10px">
+<div class="row"><button id="addPic" hidden>➕ صورة السيت لهذا الكود</button></div>
+<input id="setPhoto" type="file" accept="image/*" hidden>
+<div class="row"><button id="cam" class="on">فتح الكاميرا</button></div>
+<div class="row"><button id="shot">📷 تصوير الباركود</button><button id="pick">🖼️ من الاستوديو</button></div>
+<input id="photo" type="file" accept="image/*" capture="environment" hidden>
+<input id="gallery" type="file" accept="image/*" hidden>
+<div class="row"><input id="manual" placeholder="كتابة الكود يدوياً" dir="ltr"><button id="go" class="fit">إدخال</button></div>
+</div>
+<div id="pFiles" hidden>
+<h2>🗂️ ملفاتي</h2>
+<div class="row"><input id="name" placeholder="اسم ملف جديد"><button id="new" class="fit on">➕ إنشاء ملف</button></div>
+<div class="row"><button id="openAll">📂 فتح الكل</button><button id="closeAll">📁 إغلاق الكل</button></div>
+<div id="files"></div>
+</div>
+<div id="pArc" hidden>
+<h2>🛡️ الأرشيف الاحتياطي</h2>
+<p class="empty">كل كود تمسحه تنحفظ منه نسخة هنا، وحذفه من ملفاتك لا يمسحه من الأرشيف.</p>
+<div class="row"><button id="backAll" class="on">♻️ استرجاع كل المحذوف</button></div>
+<div class="row"><button id="selAll">☑️ تحديد الكل</button><button id="selNone">إلغاء التحديد</button></div>
+<div class="row"><button id="selBack" class="on">♻️ استرجاع المحدد</button><button id="selSave">⬇️ حفظ المحدد بملف</button></div>
+<div class="row"><button id="selDel" class="danger">🗑️ حذف المحدد</button></div>
+<div id="arc"></div>
+<div class="row" style="margin-top:12px"><button id="backup">حفظ نسخة احتياطية</button><button id="restore">استرجاع نسخة</button></div>
+<input id="backupFile" type="file" accept=".json,application/json" hidden>
+</div>
+</main>
+<div id="ask" hidden><div role="dialog" aria-modal="true"><p id="askT"></p><div class="row"><button id="askN">لا، إلغاء</button><button id="askY">نعم، احذف</button></div></div></div>
+<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"><\/script>
+<script>
+const $=id=>document.getElementById(id);
+let data={files:{'الجولة الأولى':[]},cur:'الجولة الأولى'};
+try{data=JSON.parse(localStorage.getItem('barcodes'))||data}catch(e){}
+let mode='add',scanner=null,last='',lastTime=0,audio;
+const opened=new Set([data.cur]);
+let arc=[];
+try{arc=JSON.parse(localStorage.getItem('barcodes_archive'))||[]}catch(e){}
+function keep(c,f){
+  if(arc.some(x=>x.c===c&&x.f===f))return;
+  arc.push({c,f,t:Date.now()});
+  try{localStorage.setItem('barcodes_archive',JSON.stringify(arc))}catch(e){show('تعذر حفظ النسخة الاحتياطية، نزّلها كملف','bad')}
+}
+const keepAll=()=>Object.entries(data.files).forEach(([f,l])=>l.forEach(c=>keep(c,f)));
+function bringBack(x){
+  if(find(x.c).length)return;
+  if(!Object.hasOwn(data.files,x.f))data.files[x.f]=[];
+  data.files[x.f].unshift(x.c);
+}
+const sel=new Set();
+const key=x=>JSON.stringify([x.f,x.c]);
+const picked=()=>arc.filter(x=>sel.has(key(x)));
+function check(on,change,label){
+  const c=el('input');c.type='checkbox';c.checked=on;c.setAttribute('aria-label',label);
+  c.onchange=()=>{change(c.checked);renderArc()};return c;
+}
+const mark=(x,on)=>on?sel.add(key(x)):sel.delete(key(x));
+function renderArc(){
+  const n=picked().length;
+  $('selBack').textContent='♻️ استرجاع المحدد ('+n+')';
+  $('selSave').textContent='⬇️ حفظ المحدد ('+n+')';
+  $('selDel').textContent='🗑️ حذف المحدد ('+n+')';
+  $('selBack').disabled=$('selSave').disabled=$('selDel').disabled=!n;
+  const names=[...new Set(arc.map(x=>x.f))].reverse();
+  $('arc').replaceChildren(...names.map(f=>{
+    const items=arc.filter(x=>x.f===f),gone=items.filter(x=>!find(x.c).length).length;
+    const box=el('section',undefined,'group'),list=el('ol');
+    const all=el('label',undefined,'all');
+    all.append(check(items.every(x=>sel.has(key(x))),on=>items.forEach(x=>mark(x,on)),'تحديد الملف '+f),el('span','📁 '+f+' ('+items.length+' كود)'));
+    box.append(all);
+    if(gone)box.append(btn('♻️ استرجاع الملف كاملاً ('+gone+' محذوف)',()=>{items.forEach(bringBack);opened.add(f);save();render();show('رجع الملف: '+f,'ok');page('Files')},'on'));
+    else box.append(el('p','✓ كل أكواده موجودة','empty'));
+    items.slice().reverse().forEach(x=>{
+      const li=el('li');
+      li.append(check(sel.has(key(x)),on=>mark(x,on),'تحديد '+x.c),el('span',x.c),find(x.c).length?el('i','✓'):btn('♻️',()=>{bringBack(x);save();render()}));
+      list.append(li);
+    });
+    box.append(list);return box;
+  }));
+}
+function page(n){
+  for(const k of ['Scan','Files','Arc']){$('p'+k).hidden=k!==n;$('n'+k).className=k===n?'on':''}
+  scrollTo(0,0);
+}
+
+function save(){
+  try{localStorage.setItem('barcodes',JSON.stringify(data))}
+  catch(e){show('تعذر الحفظ على الجهاز، نزّل الملف','bad')}
+}
+function show(text,cls){$('result').textContent=text;$('result').className=cls||''}
+function beep(freq){
+  if(!audio)return;
+  const o=audio.createOscillator();o.frequency.value=freq;o.connect(audio.destination);
+  o.start();o.stop(audio.currentTime+.15);
+}
+function unlock(){audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.resume()}
+const find=code=>Object.keys(data.files).filter(f=>data.files[f].includes(code));
+
+/* الصور تُحفظ في IndexedDB لأن مساحتها أكبر */
+let current='';
+const db=new Promise((ok,no)=>{const r=indexedDB.open('barcodePics',1);r.onupgradeneeded=()=>r.result.createObjectStore('p');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+async function pics(mode,fn){
+  const t=(await db).transaction('p',mode),r=fn(t.objectStore('p'));
+  return new Promise((ok,no)=>{t.oncomplete=()=>ok(r.result);t.onerror=t.onabort=()=>no(t.error)});
+}
+async function showPic(code){
+  current=code;$('pic').hidden=true;$('addPic').hidden=!code||!find(code).length;
+  if($('addPic').hidden)return;
+  try{const img=await pics('readonly',o=>o.get(code));if(img&&current===code){$('pic').src=img;$('pic').hidden=false}}catch(e){}
+}
+function dropPics(){showPic('')} /* الصور تبقى حتى يمكن استرجاع الكود */
+$('addPic').onclick=()=>$('setPhoto').click();
+$('setPhoto').onchange=async e=>{
+  const file=e.target.files[0],code=current;e.target.value='';
+  if(!file||!code)return;
+  try{
+    const img=new Image();img.src=URL.createObjectURL(file);await img.decode();
+    const k=Math.min(1,700/Math.max(img.width,img.height)),c=document.createElement('canvas');
+    c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    await pics('readwrite',o=>o.put(c.toDataURL('image/jpeg',.75),code));
+    showPic(code);show('تم حفظ صورة السيت — '+code,'ok');
+  }catch(err){show('تعذر حفظ الصورة','bad')}
+};
+
+function handle(code){
+  code=code.trim();if(!code)return;
+  const where=find(code);
+  if(mode==='check'){
+    if(where.length){show('✓ موجود في: '+where.join('، ')+' — '+code,'ok');beep(900)}
+    else{show('✗ هذا الكود ليس موجوداً — '+code,'bad');beep(200)}
+  }else if(where.length){
+    show('مكرر! محفوظ في: '+where.join('، ')+' — '+code,'warn');beep(400);
+  }else{
+    data.files[data.cur].unshift(code);keep(code,data.cur);opened.add(data.cur);save();render();
+    show('تم الحفظ في «'+data.cur+'» — '+code,'ok');beep(900);
+  }
+  showPic(code);
+}
+/* لا نعيد قراءة نفس الباركود ما دام أمام الكاميرا */
+function onScan(code){
+  if($('pScan').hidden)return;
+  const now=Date.now(),same=code===last&&now-lastTime<2000;
+  last=code;lastTime=now;
+  if(!same)handle(code);
+}
+function el(tag,text,cls){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e}
+function btn(text,fn,cls){const b=el('button',text,cls);b.onclick=fn;return b}
+function toggle(f){opened.has(f)?opened.delete(f):opened.add(f);render()}
+function exportFile(f){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([data.files[f].join('\r\n')],{type:'text/plain'}));
+  a.download=f+'.txt';a.click();
+}
+/* الحذف يحتاج ضغطتين */
+function ask(text,yes){
+  $('askT').textContent=text;$('ask').hidden=false;
+  $('askN').onclick=()=>{$('ask').hidden=true};
+  $('askY').onclick=()=>{$('ask').hidden=true;yes()};
+}
+function removeFile(f){
+  const old=data.files[f];old.forEach(c=>keep(c,f));delete data.files[f];opened.delete(f);
+  if(!Object.keys(data.files).length)data.files['الجولة الأولى']=[];
+  if(!Object.hasOwn(data.files,data.cur))data.cur=Object.keys(data.files)[0];
+  save();render();dropPics(old);show('تم حذف الملف: '+f);
+}
+function card(f){
+  const codes=data.files[f],open=opened.has(f),cur=f===data.cur;
+  const box=el('section',undefined,'file'+(cur?' cur':'')),head=el('div',undefined,'head'),t=el('div',undefined,'t');
+  t.append(el('b',f),el('small',codes.length+' كود'+(cur?' • الحفظ هنا ✓':'')));
+  const tg=btn(open?'إغلاق ▲':'فتح ▼');tg.setAttribute('aria-expanded',open);
+  head.append(el('span',open?'📂':'📁','ic'),t,tg);head.onclick=()=>toggle(f);
+  box.append(head);
+  if(!open)return box;
+  const body=el('div',undefined,'body'),acts=el('div',undefined,'row'),list=el('ol');
+  acts.append(
+    btn(cur?'✓ ملف الحفظ':'احفظ هنا',()=>{data.cur=f;save();render()},cur?'on':''),
+    btn('⬇️ تنزيل',()=>exportFile(f)),
+    btn('🗑️ حذف',()=>ask('حذف الملف «'+f+'» وكل أكواده ('+codes.length+')؟',()=>removeFile(f)),'danger'));
+  codes.forEach((c,i)=>{
+    const li=el('li'),s=el('span',c);
+    s.onclick=()=>{page('Scan');show(c);showPic(c);$('result').scrollIntoView({block:'center'})};
+    const x=btn('✕',()=>ask('حذف هذا الكود؟ '+c,()=>{keep(c,f);codes.splice(i,1);save();render();dropPics([c])}));x.setAttribute('aria-label','حذف الكود');
+    li.append(el('i',codes.length-i),s,x);list.append(li);
+  });
+  body.append(acts,codes.length?list:el('p','الملف فارغ. امسح باركود ليُحفظ هنا','empty'));
+  box.append(body);return box;
+}
+function render(){$('files').replaceChildren(...Object.keys(data.files).map(card));renderArc()}
+$('nScan').onclick=()=>page('Scan');
+$('nFiles').onclick=()=>page('Files');
+$('nArc').onclick=()=>page('Arc');
+$('selAll').onclick=()=>{arc.forEach(x=>mark(x,true));renderArc()};
+$('selNone').onclick=()=>{sel.clear();renderArc()};
+$('selBack').onclick=()=>{picked().forEach(x=>{bringBack(x);opened.add(x.f)});sel.clear();save();render();show('تم استرجاع المحدد','ok');page('Files')};
+$('selSave').onclick=()=>{
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([picked().map(x=>x.c+'\t'+x.f).join('\r\n')],{type:'text/plain'}));
+  a.download='أكواد-محددة.txt';a.click();
+};
+$('selDel').onclick=()=>ask('حذف '+picked().length+' كود من الاحتياطي نهائياً؟ لا يمكن استرجاعها منه بعد ذلك',()=>{
+  const out=picked().map(x=>x.c);
+  arc=arc.filter(x=>!sel.has(key(x)));sel.clear();
+  try{localStorage.setItem('barcodes_archive',JSON.stringify(arc))}catch(e){}
+  out.filter(c=>!find(c).length&&!arc.some(x=>x.c===c)).forEach(c=>pics('readwrite',o=>o.delete(c)).catch(()=>{}));
+  renderArc();show('تم الحذف من الاحتياطي','ok');
+});
+$('backAll').onclick=()=>{arc.forEach(bringBack);save();render();show('تم استرجاع المحذوف','ok')};
+try{if(localStorage.getItem('barcodes_archive')===null)keepAll()}catch(e){}
+function setMode(m){
+  mode=m;last='';
+  $('tAdd').className=m==='add'?'on':'';$('tCheck').className=m==='check'?'on':'';
+  show(m==='add'?'وضع الحفظ':'وضع الفحص: امسح للتأكد');
+}
+$('tAdd').onclick=()=>setMode('add');
+$('tCheck').onclick=()=>setMode('check');
+$('new').onclick=()=>{
+  let k=Object.keys(data.files).length+1;
+  while(Object.hasOwn(data.files,'ملف '+k))k++;
+  const n=$('name').value.trim()||'ملف '+k;
+  if(Object.hasOwn(data.files,n))return show('يوجد ملف بهذا الاسم','warn');
+  data.files[n]=[];data.cur=n;opened.add(n);$('name').value='';save();render();show('تم إنشاء: '+n,'ok');
+};
+$('openAll').onclick=()=>{Object.keys(data.files).forEach(f=>opened.add(f));render()};
+$('closeAll').onclick=()=>{opened.clear();render()};
+$('go').onclick=()=>{unlock();handle($('manual').value);$('manual').value=''};
+$('manual').onkeydown=e=>{if(e.key==='Enter')$('go').click()};
+$('cam').onclick=async()=>{
+  unlock();$('cam').disabled=true;
+  try{
+    if(scanner){await scanner.stop();scanner.clear();scanner=null;$('cam').textContent='فتح الكاميرا'}
+    else{
+      const s=new Html5Qrcode('reader');
+      await s.start({facingMode:'environment'},{fps:10,qrbox:{width:260,height:150}},onScan);
+      if(!shown||document.hidden||$('pScan').hidden){await s.stop();s.clear()}
+      else{scanner=s;$('cam').textContent='إغلاق الكاميرا'}
+    }
+  }catch(e){show('تعذر تشغيل الكاميرا: افتح الصفحة برابط https واسمح بالكاميرا','bad')}
+  $('cam').disabled=false;
+};
+let shown=true;
+async function stopCamera(){
+  if(!scanner)return;
+  const s=scanner;scanner=null;$('cam').textContent='فتح الكاميرا';
+  try{await s.stop();s.clear()}catch(e){}
+}
+/* تناديها اللعبة عند فتح وإغلاق صفحة الفحص */
+function setShown(v){
+  shown=v;
+  if(!v){stopCamera();return}
+  try{data=JSON.parse(localStorage.getItem('barcodes'))||data}catch(e){}
+  try{arc=JSON.parse(localStorage.getItem('barcodes_archive'))||arc}catch(e){}
+  last='';render();
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopCamera()});
+['nFiles','nArc'].forEach(id=>$(id).addEventListener('click',stopCamera));
+$('shot').onclick=()=>{unlock();$('photo').click()};
+$('pick').onclick=()=>{unlock();$('gallery').click()};
+$('photo').onchange=$('gallery').onchange=async e=>{
+  const file=e.target.files[0];e.target.value='';
+  if(!file)return;
+  show('جارٍ قراءة الصورة…');
+  try{
+    const r=new Html5Qrcode('fileReader');
+    handle(await r.scanFile(file,false));
+  }catch(err){show('لم أقرأ الباركود. قرّب الكاميرا وصوّره بوضوح وبإضاءة جيدة','bad')}
+};
+navigator.storage?.persist?.();
+$('backup').onclick=async()=>{
+  try{
+    const images={};
+    for(const c of new Set([...Object.values(data.files).flat(),...arc.map(x=>x.c)])){const v=await pics('readonly',o=>o.get(c));if(v)images[c]=v}
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([JSON.stringify({data,images,arc})],{type:'application/json'}));
+    a.download='barcodes-backup.json';a.click();
+  }catch(e){show('تعذر عمل النسخة','bad')}
+};
+$('restore').onclick=()=>$('backupFile').click();
+$('backupFile').onchange=async e=>{
+  const file=e.target.files[0];e.target.value='';
+  if(!file)return;
+  try{
+    const b=JSON.parse(await file.text());
+    if(!Object.values(b.data.files).every(Array.isArray))throw 0;
+    /* ندمج مع الموجود ولا نمسح شيئاً */
+    for(const [name,codes] of Object.entries(b.data.files))
+      data.files[name]=[...new Set([...(Object.hasOwn(data.files,name)?data.files[name]:[]),...codes.map(String)])];
+    (b.arc||[]).forEach(x=>keep(String(x.c),String(x.f)));keepAll();
+    save();render();
+    for(const [c,v] of Object.entries(b.images||{}))await pics('readwrite',o=>o.put(v,c));
+    show('تم استرجاع النسخة','ok');
+  }catch(err){show('ملف النسخة غير صالح أو تعذر استرجاعه','bad')}
+};
+render();
+<\/script>
+<script>setMode('add');document.addEventListener('pointerdown',unlock,{once:true})<\/script>
+</body>
+</html>
+</script>
+<script>
+function openScan(o){
+  var f=document.getElementById('scanFrame');
+  if(o&&!f.srcdoc)f.srcdoc=document.getElementById('scanSrc').textContent.replace(/<\\\/script/gi,'<'+'/script');
+  else if(f.contentWindow.setShown)f.contentWindow.setShown(o); /* يغلق الكاميرا ويبقي الصفحة */
+  document.getElementById('scanOv').classList.toggle('on',o);
+}
+</script>
+<script type="text/plain" id="genSrc"><!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>مولّد سيتات الدمبلة</title>
+<meta name="claude:search" content="أداة عربية لتوليد سيتات دمبلة. كل سيت فيه 15 رقم من 1 إلى 90 بدون خانات فارغة، وكل السيتات مختلفة عن بعض. يوجد أكثر من تصميم للسيت: أبيض وأسود بسيط، كحلي وذهبي، أخضر، أحمر، بنفسجي وغيرها، أو تصميم عشوائي لكل سيت. يحفظ كملف PDF.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#fbf8f1;--fg:#1f2430;--card:#ffffff;--line:#c9b27c;--accent:#b8860b;--accent-fg:#ffffff;--muted:#6b7280;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14161c;--fg:#f1ece0;--card:#1e222b;--line:#6b5a2e;--accent:#d4a72c;--accent-fg:#1a1a1a;--muted:#9aa0ab}}
+:root[data-theme="dark"]{--bg:#14161c;--fg:#f1ece0;--card:#1e222b;--line:#6b5a2e;--accent:#d4a72c;--accent-fg:#1a1a1a;--muted:#9aa0ab}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif}
+.wrap{max-width:900px;margin:0 auto;padding:16px}
+h1{font-size:22px;margin:8px 0 14px;color:var(--accent)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:12px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+label{font-size:14px;color:var(--muted);display:grid;gap:6px}
+input,select{font:inherit;font-size:16px;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg);width:100%}
+button{font:inherit;font-size:17px;font-weight:700;padding:13px;border:0;border-radius:12px;background:var(--accent);color:var(--accent-fg);cursor:pointer}
+button.alt{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+.msg{font-size:14px;color:var(--muted);min-height:20px}
+.tip{font-size:13px;color:var(--muted);line-height:1.7}
+#out{margin-top:16px;display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:560px){#out{grid-template-columns:1fr}}
+/* السيت: ألوانه تأتي من التصميم المختار */
+.set{border-radius:14px;padding:var(--fw);background:linear-gradient(135deg,var(--f1),var(--f2) 35%,var(--f1) 60%,var(--f2));box-shadow:0 3px 10px rgba(0,0,0,.2)}
+.in{border-radius:calc(14px - var(--fw) + 2px);background:var(--body);overflow:hidden}
+.hd{position:relative;background:linear-gradient(180deg,var(--h1),var(--h2));text-align:center;padding:8px 10px;border-bottom:3px solid var(--line2)}
+.hd .t{font-size:30px;font-weight:800;letter-spacing:2px;background:linear-gradient(90deg,var(--t1),var(--tm),var(--t1));-webkit-background-clip:text;background-clip:text;color:transparent;line-height:1.2}
+.hd .s{display:flex;justify-content:space-between;color:var(--sub);font-size:14px;margin-top:2px;font-weight:700}
+.g{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;padding:8px;direction:ltr}
+.g9{grid-template-columns:repeat(9,1fr);gap:3px;padding:6px}
+.g9 .c{aspect-ratio:1/1.05;border-radius:6px;font-size:clamp(13px,3.7vw,22px);box-shadow:none}
+.c.e{background:repeating-linear-gradient(45deg,var(--cbg) 0 4px,rgba(128,128,128,.45) 4px 5px)}
+.c{aspect-ratio:1/0.8;display:flex;align-items:center;justify-content:center;border:2px solid var(--cb);border-radius:9px;background:var(--cbg);color:var(--num);font-weight:800;font-size:clamp(20px,6vw,30px);box-shadow:inset 0 0 0 2px var(--ci)}
+.hq{min-height:76px}.hq .s{justify-content:flex-end;gap:12px}
+.hue{display:flex;flex-direction:column;align-items:center;gap:2px}
+.hue b{display:flex;align-items:center;justify-content:center;width:60%;aspect-ratio:1;border-radius:50%;color:#2a1f3d;font-size:clamp(12px,3.6vw,20px);background:radial-gradient(circle at 32% 26%,hsl(var(--h) 95% 82%),hsl(var(--h) 90% 55%));-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.hue i{display:block;width:28%;aspect-ratio:1;border:2px solid #222;border-radius:5px;background:#fff}
+.g9 .hue b{width:100%;font-size:clamp(10px,2.8vw,17px)}
+.qr{position:absolute;right:6px;top:5px;width:62px;height:62px;background:#fff;border-radius:5px;line-height:0}
+.qr svg{width:100%;height:100%}
+</style>
+<style id="nocopy">*{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}input,textarea{-webkit-user-select:text!important;user-select:text!important;-webkit-touch-callout:default!important}</style>
+<script>['contextmenu','selectstart','copy','cut','dragstart'].forEach(function(n){document.addEventListener(n,function(e){var t=e.target;if(!(t&&t.closest&&t.closest('input,textarea')))e.preventDefault()},true)})<\/script>
+</head>
+<body>
+<div class="wrap">
+  <h1>🎟️ مولّد سيتات الدمبلة</h1>
+  <div class="panel">
+    <div class="row">
+      <label>عدد السيتات
+        <input id="n" type="number" inputmode="numeric" min="1" max="500" value="16">
+      </label>
+      <label>رقم أول سيت
+        <input id="start" type="number" inputmode="numeric" min="1" value="1">
+      </label>
+    </div>
+    <label>عدد الأرقام في كل سيت (من 3 إلى 16)
+      <input id="k" type="number" inputmode="numeric" min="3" max="16" value="15">
+    </label>
+    <label>الاسم المكتوب على كل سيت
+      <input id="title" type="text" value="كافي اسطنبول" placeholder="اسم يكتب على كل سيت">
+    </label>
+    <label>نمط التوزيع
+      <select id="mode">
+        <option value="g">ورقة كاملة: كل مجموعة سيتات متتالية بدون أي رقم مكرر بينها</option>
+        <option value="s">سيتات منفصلة: أقل تشابه ممكن بين أي سيتين</option>
+      </select>
+    </label>
+    <label>تصميم السيت
+      <select id="theme"></select>
+    </label>
+    <label>شكل السيت
+      <select id="layout">
+        <option value="n">15 رقم بدون مربعات فارغة (3 صفوف × 5)</option>
+        <option value="b">مع مربعات فارغة (الدمبلة الكلاسيكية: 3 صفوف × 9)</option>
+      </select>
+    </label>
+    <label>ترتيب الأرقام داخل السيت
+      <select id="order">
+        <option value="m">مختلط (بدون ترتيب)</option>
+        <option value="a">تصاعدي (من الأصغر للأكبر)</option>
+      </select>
+    </label>
+    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="qron" checked style="width:auto"> إضافة باركود (QR) على كل سيت فيه رمز خاص يظهر عند مسحه</label>
+    <button id="gen">توليد السيتات</button>
+    <button id="pdf" class="alt">1) تجهيز ملف PDF</button>
+    <div id="saveRow" style="display:none"><button id="savebtn">2) 💾 حفظ الملف في الجهاز</button></div>
+    <div id="embedBox" style="display:none;gap:10px">
+      <label>اسم صاحب السيتات في اللعبة (اختياري)
+        <input id="gname" type="text" maxlength="30" placeholder="مثال: كافي اسطنبول">
+      </label>
+      <button id="addgame">➕ إضافة هذه السيتات إلى اللعبة</button>
+    </div>
+    <label class="alt" style="display:block;padding:12px;border:2px dashed #999;border-radius:12px;text-align:center">📷 صوّر باركود السيت
+      <input id="scanf" type="file" accept="image/*" capture="environment" style="display:none"></label>
+    <div id="scanOut" style="text-align:center"></div>
+    <div class="msg" id="msg"></div>
+    <div class="tip">كل سيت فيه العدد اللي تختاره من الأرقام (من 3 إلى 16)، ومن أي عشرة أرقام متتالية يطلع رقمان كحد أقصى. «شكل السيت» يخليك تختار بين بدون فراغ أو الشكل الكلاسيكي بمربعات فارغة. في نمط «ورقة كاملة» كل مجموعة سيتات متتالية (90 ÷ عدد الأرقام، مثلاً 6 سيتات لكل سيت فيه 15 رقم) لا يتكرر فيها أي رقم، وإذا العدد ما يقبل القسمة تكون آخر ورقة ناقصة. اختر «عشوائي» حتى يطلع كل سيت بتصميم مختلف. في كل ورقة A4 يطلع 8 سيتات. الباركود (QR) على كل سيت يحمل رمزاً خاصاً مختلفاً عن غيره، يظهر عند مسح الباركود بالكاميرا ولا يُطبع مكتوباً على السيت.</div>
+  </div>
+  <div id="out"></div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"><\/script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"><\/script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"><\/script>
+<script>
+(function(){
+  var out=document.getElementById('out'),msg=document.getElementById('msg'),sel=document.getElementById('theme');
+  // التصاميم: f=الإطار، h=الرأس، line2=خط تحت الرأس، t=لون كلمة دمبلة، cb=حدود الخانة، num=لون الرقم
+  var T=[
+    {n:'أبيض وأسود بسيط',f1:'#000',f2:'#000',fw:3,body:'#fff',h1:'#fff',h2:'#fff',line2:'#000',t1:'#000',tm:'#000',sub:'#000',cb:'#000',ci:'#fff',cbg:'#fff',num:'#000'},
+    {n:'كحلي وذهبي فخم',f1:'#8a6a14',f2:'#f3d77a',fw:5,body:'#fffaf0',h1:'#16254f',h2:'#0b1534',line2:'#d9b44a',t1:'#c99a2e',tm:'#fff1b0',sub:'#f3d77a',cb:'#b8892a',ci:'#fff4cf',cbg:'#fff',num:'#0b1534'},
+    {n:'أخضر وذهبي',f1:'#8a6a14',f2:'#f3d77a',fw:5,body:'#f6fbf4',h1:'#0f5a41',h2:'#06301f',line2:'#d9b44a',t1:'#c99a2e',tm:'#fff1b0',sub:'#f3d77a',cb:'#1b7a57',ci:'#e3f4ea',cbg:'#fff',num:'#06301f'},
+    {n:'أحمر ملكي',f1:'#8a6a14',f2:'#f3d77a',fw:5,body:'#fff7f5',h1:'#8a1426',h2:'#4a0813',line2:'#d9b44a',t1:'#c99a2e',tm:'#fff1b0',sub:'#f3d77a',cb:'#a3202f',ci:'#ffe5e0',cbg:'#fff',num:'#4a0813'},
+    {n:'بنفسجي',f1:'#5b2aa6',f2:'#c9a7ff',fw:5,body:'#faf6ff',h1:'#4a2290',h2:'#26104d',line2:'#c9a7ff',t1:'#d8c0ff',tm:'#ffffff',sub:'#e6d6ff',cb:'#6a3bc0',ci:'#efe4ff',cbg:'#fff',num:'#26104d'},
+    {n:'أسود وذهبي',f1:'#6b520f',f2:'#f3d77a',fw:5,body:'#fffdf6',h1:'#1c1c1c',h2:'#000',line2:'#d9b44a',t1:'#c99a2e',tm:'#fff1b0',sub:'#f3d77a',cb:'#111',ci:'#f3d77a',cbg:'#fff',num:'#000'},
+    {n:'أزرق عصري',f1:'#0e6ba8',f2:'#0e6ba8',fw:4,body:'#f4faff',h1:'#0e6ba8',h2:'#0a4a75',line2:'#7dd3fc',t1:'#fff',tm:'#fff',sub:'#d7f0ff',cb:'#0e6ba8',ci:'#e6f5ff',cbg:'#fff',num:'#0a3a5c'},
+    {n:'برتقالي',f1:'#c2410c',f2:'#c2410c',fw:4,body:'#fffaf3',h1:'#d9560f',h2:'#8f2d08',line2:'#fde68a',t1:'#fff',tm:'#fff',sub:'#fff0c2',cb:'#c2410c',ci:'#ffedd5',cbg:'#fff',num:'#6b2206'},
+    {n:'🎱 كرات ملوّنة (مثل لوحة الدمبلة)',balls:1,f1:'#7c3aed',f2:'#7c3aed',fw:4,body:'#fff',h1:'#7c3aed',h2:'#5b21b6',line2:'#ec4899',t1:'#fff',tm:'#fff',sub:'#f3e8ff',cb:'#7c3aed',ci:'#ede9fe',cbg:'#fff',num:'#2a1f3d'}
+  ];
+  T.forEach(function(t,i){var o=document.createElement('option');o.value=i;o.textContent=t.n;sel.appendChild(o)});
+  var ro=document.createElement('option');ro.value='r';ro.textContent='🎲 عشوائي (كل سيت بتصميم مختلف)';sel.appendChild(ro);
+  sel.value=String(T.length-1);
+
+  function rnd(n){return Math.floor(Math.random()*n)}
+  function shuffle(a){for(var i=a.length-1;i>0;i--){var j=rnd(i+1),t=a[i];a[i]=a[j];a[j]=t}return a}
+  function esc(t){return t.replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+  function makeSet(use,K){
+    // أي عشرة أرقام متتالية (1-10، 2-11، 3-12 ...) فيها رقمان كحد أقصى من السيت، والمجموع 15 رقم
+    function fits(ch,n){
+      for(var s=n-9;s<=n;s++){
+        var c=0;
+        for(var j=0;j<ch.length;j++){if(ch[j]>=s&&ch[j]<=s+9)c++}
+        if(c+1>2)return false;
+      }
+      return true;
+    }
+    while(true){
+      var pool=[],key={};for(var v=1;v<=90;v++){pool.push(v);key[v]=(use?use[v]:0)+Math.random()*1.5}
+      pool.sort(function(a,b){return key[a]-key[b]});
+      var ch=[];
+      for(var i=0;i<pool.length&&ch.length<K;i++){if(fits(ch,pool[i]))ch.push(pool[i])}
+      if(ch.length===K)return ch.sort(function(a,b){return a-b});
+    }
+  }
+  function vars(t){
+    return '--f1:'+t.f1+';--f2:'+t.f2+';--fw:'+t.fw+'px;--body:'+t.body+';--h1:'+t.h1+';--h2:'+t.h2+';--line2:'+t.line2+';--t1:'+t.t1+';--tm:'+t.tm+';--sub:'+t.sub+';--cb:'+t.cb+';--ci:'+t.ci+';--cbg:'+t.cbg+';--num:'+t.num;
+  }
+  // الشكل الكلاسيكي: 3 صفوف x 9 أعمدة، كل عمود لعشرة أرقام، و5 أرقام في كل صف
+  function blankGrid(nums,mixed){
+    var cols=[[],[],[],[],[],[],[],[],[]];
+    nums.forEach(function(v){cols[Math.floor((v-1)/10)].push(v)});
+    var base=Math.floor(nums.length/3);
+    while(true){
+      var tr=[base,base,base],ord=shuffle([0,1,2]);
+      for(var e=0;e<nums.length%3;e++)tr[ord[e]]++;
+      var rows=[0,0,0],assign=[],ok=true;
+      for(var c=0;c<9&&ok;c++){
+        var k=cols[c].length;
+        if(!k){assign.push([]);continue}
+        var opts=k===1?[[0],[1],[2]]:(k===2?[[0,1],[0,2],[1,2]]:[[0,1,2]]);
+        shuffle(opts);
+        var chosen=null;
+        for(var o=0;o<opts.length&&!chosen;o++){
+          var good=true;
+          for(var q=0;q<opts[o].length;q++){if(rows[opts[o][q]]>=tr[opts[o][q]])good=false}
+          if(good)chosen=opts[o];
+        }
+        if(!chosen){ok=false;break}
+        chosen.forEach(function(r){rows[r]++});
+        assign.push(chosen);
+      }
+      if(ok&&rows[0]===tr[0]&&rows[1]===tr[1]&&rows[2]===tr[2]){
+        var g=[];for(var i=0;i<27;i++)g.push(0);
+        for(var c2=0;c2<9;c2++){
+          var vals=cols[c2].slice().sort(function(a,b){return a-b});
+          if(mixed)shuffle(vals);
+          for(var t2=0;t2<assign[c2].length;t2++)g[assign[c2][t2]*9+c2]=vals[t2];
+        }
+        return g;
+      }
+    }
+  }
+  // ===== باركود QR يحمل رمزاً خاصاً بكل سيت =====
+  var ALPHA='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  // رمز خاص من 8 خانات لكل سيت: يُكتب داخل الباركود فقط (يظهر عند مسحه) ولا يُطبع على السيت، ولا يتكرر
+  function newCode(taken){
+    var c;
+    do{
+      var b=crypto.getRandomValues(new Uint8Array(8));c='';
+      for(var i=0;i<8;i++)c+=ALPHA[b[i]%32];
+    }while(taken[c]);
+    taken[c]=1;
+    return c;
+  }
+  function qrText(S,n){return 'سيت '+n+'\nكود: '+S.qr+'\n'+(S.grid?S.grid.filter(function(v){return v}):S.nums).map(function(v,i){return (i?(i%5?' ':'\n'):'')+'['+v+']'}).join('')}
+  function qrMat(text){qrcode.stringToBytes=function(t){return Array.from(new TextEncoder().encode(t))};var q=qrcode(0,'L');q.addData(text);q.make();var n=q.getModuleCount(),m=[];for(var r=0;r<n;r++){var row=[];for(var c=0;c<n;c++)row.push(q.isDark(r,c));m.push(row)}return m}
+  function qrSvg(text){
+    if(!window.qrcode)return '';
+    var m=qrMat(text),n=m.length,d='';
+    for(var r=0;r<n;r++)for(var c=0;c<n;c++)if(m[r][c])d+='M'+(c+2)+' '+(r+2)+'h1v1h-1z';
+    return '<svg viewBox="0 0 '+(n+4)+' '+(n+4)+'" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="'+d+'" fill="#000"/></svg>';
+  }
+  var HU=[0,28,48,130,172,210,240,275,320];
+  function render(sets,start,title){
+    out.innerHTML='';
+    sets.forEach(function(s,i){
+      var h='<div class="set" style="'+vars(T[s.th])+'"><div class="in"><div class="hd'+(s.qr?' hq':'')+'">'+(s.qr?'<div class="qr">'+qrSvg(qrText(s,start+i))+'</div>':'')+'<div class="t">دمبلة</div><div class="s"><span>'+esc(title||'')+'</span><span>سيت '+(start+i)+'</span></div></div><div class="g'+(s.grid?' g9':'')+'"'+(s.grid?'':' style="grid-template-columns:repeat('+Math.ceil(s.nums.length/3)+',1fr)"')+'>';
+      (s.grid||s.nums).forEach(function(v){h+=!T[s.th].balls?(v?'<div class="c">'+v+'</div>':'<div class="c e"></div>'):v?'<div class="hue" style="--h:'+HU[Math.min(8,Math.floor(v/10))]+'"><b>'+v+'</b><i></i></div>':'<div></div>'});
+      h+='</div></div></div>';
+      var d=document.createElement('div');d.innerHTML=h;out.appendChild(d.firstChild);
+    });
+  }
+  // تقسيم الأرقام 1-90 على g سيت (كل سيت K رقم) بدون تكرار، ومن أي 10 أرقام متتالية رقمان كحد أقصى لكل سيت
+  function makePartition(K,g){
+    var cap0=90-g*K;
+    while(true){
+      var sets=[],i,good=true;
+      for(i=0;i<=g;i++)sets.push([]);
+      for(var v=1;v<=90&&good;v++){
+        var cand=[];
+        for(i=0;i<g;i++){
+          if(sets[i].length>=K)continue;
+          var c=0;for(var j=0;j<sets[i].length;j++){if(sets[i][j]>v-10)c++}
+          if(c>=2)continue;
+          cand.push(i);
+        }
+        if(sets[g].length<cap0)cand.push(g);
+        if(!cand.length){good=false;break}
+        var rem=function(x){return x===g?cap0-sets[g].length:K-sets[x].length};
+        var m=0;cand.forEach(function(x){var r=rem(x);if(r>m)m=r});
+        var top=cand.filter(function(x){return rem(x)>=m-1});
+        sets[top[rnd(top.length)]].push(v);
+      }
+      if(good&&sets.slice(0,g).every(function(x){return x.length===K}))return sets.slice(0,g);
+    }
+  }
+  function mark(s){var mk=new Uint8Array(91);s.forEach(function(v){mk[v]=1});return mk}
+  function overlap(mk,s){var c=0;for(var q=0;q<s.length;q++){if(mk[s[q]])c++}return c}
+  function pickTheme(){return sel.value==='r'?rnd(T.length):parseInt(sel.value,10)}
+
+  var gbusy=false;
+  async function generate(){
+    if(gbusy)return false;
+    gbusy=true;
+    try{return await generateInner()}finally{gbusy=false}
+  }
+  async function generateInner(){
+    var n=parseInt(document.getElementById('n').value,10);
+    var start=parseInt(document.getElementById('start').value,10)||1;
+    var title=document.getElementById('title').value.trim();
+    var mode=document.getElementById('mode').value;
+    var K=Math.max(3,Math.min(16,parseInt(document.getElementById('k').value,10)||15)),g=Math.floor(90/K);
+    if(!n||n<1){msg.textContent='اكتب عدد السيتات.';return false}
+    if(n>500)n=500;
+    var sets=[],marks=[],cap=2,maxOv=0,use=[];
+    for(var u=0;u<=90;u++)use.push(0);
+    if(mode==='g'){
+      var total=Math.ceil(n/g)*g;
+      while(sets.length<total){
+        var done=false;
+        for(var a=0;a<300&&!done;a++){
+          var p=makePartition(K,g),bad=false,ov=0;
+          for(var k=0;k<g&&!bad;k++){
+            for(var m=0;m<marks.length;m++){
+              var c=overlap(marks[m],p[k]);
+              if(c>cap){bad=true;break}
+              if(c>ov)ov=c;
+            }
+          }
+          if(!bad){
+            p.forEach(function(x){marks.push(mark(x));sets.push({nums:x,th:pickTheme()})});
+            if(ov>maxOv)maxOv=ov;done=true;
+          }
+        }
+        if(!done)cap=Math.min(cap+1,K-1);
+      }
+      sets=sets.slice(0,n);
+    }else{
+      while(sets.length<n){
+        var added=false;
+        for(var a2=0;a2<1000&&!added;a2++){
+          var s2=makeSet(use,K),ov2=0,bad2=false;
+          for(var m2=0;m2<marks.length;m2++){
+            var c2=overlap(marks[m2],s2);
+            if(c2>cap){bad2=true;break}
+            if(c2>ov2)ov2=c2;
+          }
+          if(!bad2){
+            marks.push(mark(s2));s2.forEach(function(v){use[v]++});
+            if(ov2>maxOv)maxOv=ov2;
+            sets.push({nums:s2,th:pickTheme()});added=true;
+          }
+        }
+        if(!added)cap=Math.min(cap+1,K-1);
+      }
+    }
+    var mixed=document.getElementById('order').value==='m';
+    if(mixed){sets.forEach(function(x){shuffle(x.nums)})}
+    if(document.getElementById('layout').value==='b'){sets.forEach(function(x){x.grid=blankGrid(x.nums,mixed)})}
+    if(document.getElementById('qron').checked){
+      if(!window.qrcode){msg.textContent='تعذر تحميل مكتبة الباركود، تأكد من الإنترنت.';return false}
+      var taken={};
+      for(var old in loadDb())taken[old]=1;
+      for(var qi=0;qi<sets.length;qi++){sets[qi].qr=newCode(taken)}
+    }
+    lastBlob=null;document.getElementById('saveRow').style.display='none';
+    render(sets,start,title);
+    window.__cur={sets:sets,start:start,title:title};
+    msg.textContent=(mode==='g'
+      ?'تم توليد '+sets.length+' سيت ('+K+' رقم لكل سيت). كل '+g+' سيتات متتالية بدون أي رقم مكرر، وأكبر عدد أرقام مشتركة بين سيتات من أوراق مختلفة: '+maxOv+'.'
+      :'تم توليد '+sets.length+' سيت ('+K+' رقم لكل سيت)، وأكبر عدد أرقام مشتركة بين أي سيتين: '+maxOv+'.');
+    return true;
+  }
+  document.getElementById('gen').onclick=async function(){if(await generate())saveDb()};
+
+  // ===== حفظ صورة وكود كل سيت، وعرضهما عند مسح الباركود =====
+  var DB='dmb-qr-v1';
+  function loadDb(){try{return JSON.parse(localStorage.getItem(DB))||{}}catch(e){return {}}}
+  function saveDb(){
+    var c=window.__cur,db=loadDb();
+    c.sets.forEach(function(S,i){if(S.qr)db[S.qr]={n:c.start+i,nums:S.nums,grid:S.grid,th:S.th,t:c.title}});
+    try{localStorage.setItem(DB,JSON.stringify(db))}catch(e){alert('ذاكرة الجهاز ممتلئة: أكواد هذه السيتات ما انحفظت.')}
+  }
+  function showSet(text){
+    var box=document.getElementById('scanOut'),db=loadDb(),old=db[text],code,n,nums;
+    var m=text.match(/^سيت (\d+)\nكود: (\w+)\n([\d\[\] \n]+)$/),m2=text.match(/^كود: (\w+)\nسيت (\d+)\n([\d\[\] \n]+)$/);
+    function flat(x){return x.grid?x.grid.filter(function(v){return v}):x.nums}
+    if(m){n=+m[1];code=m[2];nums=m[3].match(/\d+/g).map(Number)}
+    else if(m2){code=m2[1];n=+m2[2];nums=m2[3].match(/\d+/g).map(Number)}
+    else if(old){code=text;n=old.n;nums=flat(old)}
+    else{box.textContent='ما تعرّفت على الباركود. ولّد السيت من جديد واطبعه.';return}
+    var r=db[code],same=!!r&&r.n===n&&flat(r).join(' ')===nums.join(' ');
+    box.innerHTML='<p style="font-size:20px"><b>سيت '+n+'<br>الكود: <span dir="ltr">'+code+'</span></b></p>'
+      +'<div dir="ltr" style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;background:#fff;border:3px solid #000;border-radius:16px;padding:8px">'
+      +nums.map(function(v){return '<span style="display:flex;align-items:center;justify-content:center;aspect-ratio:5/4;background:#fff;color:#000;border:3px solid #000;border-radius:12px;font:800 24px Tahoma,Arial,sans-serif">'+v+'</span>'}).join('')+'</div>'
+      +'<p>'+(same?'✅ مطابق للسيت المحفوظ':'⚠️ غير محفوظ أو غير مطابق على هذا الجهاز')+'</p>';
+  }
+  document.getElementById('scanf').onchange=function(){
+    var f=this.files[0],box=document.getElementById('scanOut');this.value='';if(!f)return;
+    if(!window.jsQR){box.textContent='تعذر تحميل قارئ الباركود، تأكد من الإنترنت.';return}
+    var url=URL.createObjectURL(f),im=new Image();
+    im.onload=function(){
+      var sizes=[1000,1600,600],hit=null;
+      for(var i=0;i<sizes.length&&!hit;i++){
+        var k=Math.min(1,sizes[i]/Math.max(im.width,im.height)),c=document.createElement('canvas');
+        c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
+        var x=c.getContext('2d');x.drawImage(im,0,0,c.width,c.height);
+        hit=jsQR(x.getImageData(0,0,c.width,c.height).data,c.width,c.height);
+      }
+      URL.revokeObjectURL(url);
+      if(hit)showSet(hit.data.trim());else box.textContent='ما قدرت أقرأ الباركود، صوّره من قريب وبإضاءة جيدة.';
+    };
+    im.onerror=function(){box.textContent='تعذر فتح الصورة.'};
+    im.src=url;
+  };
+
+  var dl=null;
+  try{if(window.claude&&claude.use){claude.use('downloads').then(function(d){dl=d}).catch(function(){})}}catch(e){}
+
+  function rr(x,px,py,w,h,r){x.beginPath();x.moveTo(px+r,py);x.arcTo(px+w,py,px+w,py+h,r);x.arcTo(px+w,py+h,px,py+h,r);x.arcTo(px,py+h,px,py,r);x.arcTo(px,py,px+w,py,r);x.closePath()}
+  function diamond(x,cx,cy,s){x.beginPath();x.moveTo(cx,cy-s);x.lineTo(cx+s,cy);x.lineTo(cx,cy+s);x.lineTo(cx-s,cy);x.closePath();x.fill()}
+
+  function drawPage(sets,from,start,title,note,per){
+    var W=1240,H=1754,cv=document.createElement('canvas');cv.width=W;cv.height=H;
+    var x=cv.getContext('2d');x.fillStyle='#ffffff';x.fillRect(0,0,W,H);
+    var cols=per===2?1:2,rows=per/cols,M=50,G=40;
+    var cw=(W-2*M-G*(cols-1))/cols,ch=(H-2*M-G*(rows-1))/rows,F='Tahoma, Arial, sans-serif';
+    var hs=Math.min(cw/550,ch/383.5),hh=112*hs,ft=note?38*hs:0;
+    x.textBaseline='middle';
+    for(var i=0;i<per&&from+i<sets.length;i++){
+      var cx=M+(i%cols)*(cw+G),cy=M+Math.floor(i/cols)*(ch+G),S=sets[from+i],nums=S.nums,t=T[S.th];
+      var plain=(t.f1===t.f2),fw=(t.fw===3?6:(t.fw===4?8:10))*hs;
+      var gg=x.createLinearGradient(cx,cy,cx+cw,cy+ch);
+      gg.addColorStop(0,t.f1);gg.addColorStop(.35,t.f2);gg.addColorStop(.65,t.f1);gg.addColorStop(1,t.f2);
+      rr(x,cx,cy,cw,ch,22*hs);x.fillStyle=gg;x.fill();
+      var ix=cx+fw,iy=cy+fw,iw=cw-2*fw,ih=ch-2*fw;
+      rr(x,ix,iy,iw,ih,16*hs);x.fillStyle=t.body;x.fill();
+      x.save();rr(x,ix,iy,iw,ih,16*hs);x.clip();
+      var hg=x.createLinearGradient(0,iy,0,iy+hh);hg.addColorStop(0,t.h1);hg.addColorStop(1,t.h2);
+      x.fillStyle=hg;x.fillRect(ix,iy,iw,hh);
+      x.fillStyle=t.line2;x.fillRect(ix,iy+hh,iw,(t.fw===3?4:6)*hs);
+      x.restore();
+      var tg=x.createLinearGradient(cx+cw/2-110*hs,0,cx+cw/2+110*hs,0);
+      tg.addColorStop(0,t.t1);tg.addColorStop(.5,t.tm);tg.addColorStop(1,t.t1);
+      x.fillStyle=tg;x.font='bold '+Math.round(62*hs)+'px '+F;x.direction='rtl';x.textAlign='center';
+      x.fillText('دمبلة',cx+cw/2,iy+44*hs);
+      if(t.fw===5){x.fillStyle=t.line2;diamond(x,cx+cw/2-130*hs,iy+44*hs,9*hs);diamond(x,cx+cw/2+130*hs,iy+44*hs,9*hs)}
+      x.fillStyle=t.sub;
+      if(S.qr&&window.qrcode){
+        var qm=qrMat(qrText(S,start+from+i)),qn=qm.length,box=106*hs,mod=box/(qn+4),qx=ix+iw-box-8*hs,qy=iy+3*hs;
+        x.fillStyle='#fff';x.fillRect(qx,qy,box,box);x.fillStyle='#000';
+        for(var qr=0;qr<qn;qr++)for(var qc=0;qc<qn;qc++)if(qm[qr][qc])x.fillRect(qx+(qc+2)*mod,qy+(qr+2)*mod,mod+0.6,mod+0.6);
+        x.fillStyle=t.sub;x.font='bold '+Math.round(26*hs)+'px '+F;x.textAlign='left';
+        x.fillText(title||'',ix+16*hs,iy+74*hs);x.fillText('سيت '+(start+from+i),ix+16*hs,iy+98*hs);
+      }else{
+        x.font='bold '+Math.round(28*hs)+'px '+F;
+        x.textAlign='right';x.fillText(title||'',ix+iw-20*hs,iy+93*hs);
+        x.textAlign='left';x.fillText('سيت '+(start+from+i),ix+20*hs,iy+93*hs);
+      }
+      var cells=S.grid||nums,nc=S.grid?9:Math.ceil(nums.length/3),gap=(S.grid?6:8)*hs;
+      var gx=ix+16*hs,gy=iy+hh+20*hs,gw=iw-32*hs,gh=ih-hh-36*hs-ft;
+      var cwid=(gw-gap*(nc-1))/nc,chei=(gh-gap*2)/3,rad=(S.grid?8:12)*hs;
+      for(var k=0;k<cells.length;k++){
+        var r=Math.floor(k/nc),c=k%nc,px=gx+c*(cwid+gap),py=gy+r*(chei+gap),v=cells[k];
+        if(!t.balls){
+        rr(x,px,py,cwid,chei,rad);x.fillStyle=t.cbg;x.fill();
+        x.lineWidth=(S.grid?3:4)*hs;x.strokeStyle=t.cb;x.stroke();
+        if(!v){
+          x.save();rr(x,px,py,cwid,chei,rad);x.clip();
+          x.strokeStyle=t.cb;x.globalAlpha=0.35;x.lineWidth=2;
+          for(var d=-chei;d<cwid;d+=14*hs){x.beginPath();x.moveTo(px+d,py+chei);x.lineTo(px+d+chei,py);x.stroke()}
+          x.restore();continue;
+        }
+        if(!plain&&!S.grid){rr(x,px+5*hs,py+5*hs,cwid-10*hs,chei-10*hs,8*hs);x.lineWidth=2;x.strokeStyle=t.ci;x.stroke()}
+        x.fillStyle=t.num;x.font='bold '+Math.round((S.grid?38:50)*hs)+'px '+F;x.direction='ltr';x.textAlign='center';
+        x.fillText(String(v),px+cwid/2,py+chei/2+3);
+          continue;
+        }
+        if(!v){continue}
+        var d=Math.min(cwid,chei*0.54),bx=Math.min(d*0.55,chei-d-4),mx=px+cwid/2,my=py+d/2,h=HU[Math.min(8,Math.floor(v/10))];
+        var bg=x.createRadialGradient(mx-d*0.18,my-d*0.24,d*0.05,mx,my,d/2);
+        bg.addColorStop(0,'hsl('+h+',95%,82%)');bg.addColorStop(1,'hsl('+h+',90%,55%)');
+        x.beginPath();x.arc(mx,my,d/2,0,Math.PI*2);x.fillStyle=bg;x.fill();
+        x.fillStyle='#2a1f3d';x.font='bold '+Math.round(d*0.5)+'px '+F;x.direction='ltr';x.textAlign='center';
+        x.fillText(String(v),mx,my+2);
+        rr(x,mx-bx/2,py+d+4,bx,bx,4*hs);x.fillStyle='#fff';x.fill();x.lineWidth=2.5;x.strokeStyle='#222';x.stroke();
+      }
+      if(note){x.fillStyle=t.num;x.font='bold '+Math.round(26*hs)+'px '+F;x.direction='rtl';x.textAlign='center';x.fillText(note,cx+cw/2,iy+ih-(ft+16*hs)/2)}
+    }
+    return cv;
+  }
+
+  document.getElementById('pdf').onclick=async function(){
+    if(!window.__cur&&!(await generate()))return;
+    var c=window.__cur;saveDb();
+    if(!window.jspdf){msg.textContent='تعذر تحميل مكتبة PDF، تأكد من الإنترنت.';return}
+    var per=8,doc=new window.jspdf.jsPDF({unit:'mm',format:'a4'}),pages=Math.ceil(c.sets.length/per);
+    for(var p=0;p<pages;p++){
+      msg.textContent='جاري تجهيز PDF... '+(p+1)+' / '+pages;
+      await new Promise(function(r){setTimeout(r,0)});
+      var cv=drawPage(c.sets,p*per,c.start,c.title,'',per);
+      if(p>0)doc.addPage();
+      doc.addImage(cv.toDataURL('image/jpeg',0.92),'JPEG',0,0,210,297);
+    }
+    lastBlob=doc.output('blob');
+    document.getElementById('saveRow').style.display='block';
+    msg.textContent='✅ الملف جاهز ('+pages+' ورقة). اضغط «حفظ الملف في الجهاز».';
+  };
+  var lastBlob=null;
+  // الحفظ يتم بضغطة مستقلة (بعد تجهيز الملف) حتى لا يمنعه الجوال
+  async function saveBlob(blob){
+    if(dl){
+      try{await dl.save({filename:'dumbala-sets.pdf',data:blob});msg.textContent='تم، اختر مكان الحفظ في الملفات.'}
+      catch(e){msg.textContent=(e&&e.code==='declined')?'تم إلغاء الحفظ.':'ما قدر يحفظ الملف ('+((e&&e.code)||'خطأ')+')'}
+      return;
+    }
+    if(window.__IN_GAME){
+      var buf=await blob.arrayBuffer();
+      parent.postMessage({type:'dumbala-pdf',buffer:buf},'*',[buf]);
+      msg.textContent='جاري إرسال الملف للحفظ...';
+      return;
+    }
+    try{
+      var file=new File([blob],'dumbala-sets.pdf',{type:'application/pdf'});
+      if(navigator.canShare&&navigator.canShare({files:[file]})){
+        await navigator.share({files:[file],title:'dumbala-sets.pdf'});
+        msg.textContent='تم، اختر «حفظ في الملفات».';return;
+      }
+    }catch(e){if(e&&e.name==='AbortError'){msg.textContent='تم إلغاء الحفظ.';return}}
+    var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='dumbala-sets.pdf';
+    document.body.appendChild(a);a.click();a.remove();
+    msg.textContent='تم تنزيل الملف.';
+  }
+  document.getElementById('savebtn').onclick=function(){if(lastBlob)saveBlob(lastBlob)};
+  if(window.__IN_GAME){
+    document.getElementById('embedBox').style.display='grid';
+    document.getElementById('addgame').onclick=function(){
+      var c=window.__cur;
+      if(!c||!c.sets.length){msg.textContent='ولّد السيتات أولاً.';return}
+      var rows=c.sets.map(function(S){
+        var flat=S.grid?S.grid.filter(function(v){return v}):S.nums.slice(),nc=Math.ceil(flat.length/3),r=[];
+        for(var i=0;i<flat.length;i+=nc)r.push(flat.slice(i,i+nc));
+        return r;
+      });
+      parent.postMessage({type:'dumbala-sets',rows:rows,name:document.getElementById('gname').value.trim()},'*');
+    };
+    window.addEventListener('message',function(e){if(e.data&&e.data.type==='dumbala-result')msg.textContent=e.data.msg});
+  }
+  generate().then(function(ok){if(ok)saveDb()});
+})();
+<\/script>
+</body>
+</html>
+</script>
+<script>
+var sets=[],drawn=[],serial=0,rowDone=false,finished=false,timer=null,mode='full',snd=true,secs=7,cd=7,price=0,noSets=false;
+var HUES=[0,28,48,130,172,210,240,275,320];
+var PAL=[['#7c3aed','#ec4899'],['#0ea5e9','#22c55e'],['#f97316','#ef4444'],['#14b8a6','#3b82f6'],['#eab308','#f97316'],['#d946ef','#6366f1']];
+function hue(n){return HUES[Math.min(8,Math.floor(n/10))]}
+function rnd(n){return Math.floor(Math.random()*n)}
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=rnd(i+1),t=a[i];a[i]=a[j];a[j]=t}return a}
+function rd(x){return Math.round(x*100)/100}
+function total(){return rd(price*sets.length)}
+
+function openMenu(o){document.getElementById('drawer').classList.toggle('open',o);if(o){document.getElementById('setsDrawer').classList.remove('open');document.getElementById('histDrawer').classList.remove('open')}document.getElementById('scrim').classList.toggle('show',o)}
+function openSets(o){document.getElementById('setsDrawer').classList.toggle('open',o);if(o){document.getElementById('drawer').classList.remove('open');document.getElementById('histDrawer').classList.remove('open')}document.getElementById('scrim').classList.toggle('show',o)}
+function setMode(m){if(drawn.length)return;mode=m;render();saveGame()}
+function setPrice(v){v=parseFloat(v);price=isNaN(v)||v<0?0:v;render();saveGame()}
+function setSecs(v){v=parseInt(v,10);if(isNaN(v))v=7;v=Math.max(2,Math.min(120,v));secs=v;cd=v;document.getElementById('secs').value=v;saveGame()}
+function speak(t){
+  if(!snd||!window.speechSynthesis)return;
+  try{speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(t);u.lang='ar-SA';u.rate=.85;speechSynthesis.speak(u)}catch(e){}
+}
+function toggleSnd(){
+  snd=!snd;if(!snd&&window.speechSynthesis)speechSynthesis.cancel();
+  document.getElementById('sndBtn').textContent=snd?'🔊 الصوت':'🔇 صامت';
+}
+
+function genTicket(){
+  var pool=[];for(var n=1;n<=90;n++)pool.push(n);
+  var p=shuffle(pool).slice(0,15).sort(function(a,b){return a-b});
+  return [p.slice(0,5),p.slice(5,10),p.slice(10,15)];
+}
+function addSet(){
+  if(drawn.length)return;
+  var el=document.getElementById('nm'),name=el.value.trim();
+  if(!name){el.focus();return}
+  serial++;
+  sets.push({id:serial,name:name,pal:PAL[(serial-1)%PAL.length],rows:genTicket()});
+  el.value='';render();
+  document.getElementById('addHint').textContent='✅ تمت إضافة سيت #'+serial+' — '+name;saveGame();
+}
+document.getElementById('nm').addEventListener('keydown',function(e){if(e.key==='Enter')addSet()});
+function delSet(id){if(drawn.length)return;sets=sets.filter(function(s){return s.id!==id});sets.forEach(function(s,i){s.id=i+1;s.pal=PAL[i%PAL.length]});serial=sets.length;render();saveGame()}
+
+function isRowFull(row){return row.every(function(n){return drawn.indexOf(n)>-1})}
+function left(s){var c=0;s.rows.forEach(function(r){r.forEach(function(n){if(drawn.indexOf(n)<0)c++})});return c}
+function won(s){return mode==='row'?s.rows.some(isRowFull):left(s)===0}
+function say(t){var d=document.createElement('div');d.className='msg';d.textContent=t;var m=document.getElementById('msgs');m.insertBefore(d,m.firstChild)}
+
+function chooseMode(ns){
+  noSets=ns;document.body.classList.toggle('ns',ns);
+  document.getElementById('home').classList.remove('show');
+  document.getElementById('cnt').textContent=ns?'اضغط سحب رقم للبدء':'أضف السيتات من 🎟️ ثم ابدأ السحب';
+  render();
+}
+function goHome(){var go=function(){doReset();document.getElementById('home').classList.add('show')};if(drawn.length||sets.length)askConfirm('بترجع للرئيسية. الجولة الحالية تنحفظ في الجولات السابقة. تكمل؟',go);else go()}
+function draw(){
+  if(finished){if(drawn.length>=90)return;continueGame(true)}
+  if(!noSets&&!sets.length){say('أضف سيتاً واحداً على الأقل أولاً');stopAuto();return}
+  if(drawn.length>=90){stopAuto();return}
+  var n;do{n=1+rnd(90)}while(drawn.indexOf(n)>-1);
+  drawn.push(n);
+  var c=document.getElementById('cur');
+  c.className='ball big';c.style.setProperty('--h',hue(n));c.innerHTML='<i>'+n+'</i>';
+  void c.offsetWidth;c.classList.add('pop');
+  document.getElementById('cnt').textContent='خرج '+drawn.length+' من 90';
+  cd=secs;
+  speak('الرقم '+n);
+  check();render();saveGame();
+}
+
+function continueGame(noSave){
+  if(!finished)return;
+  finished=false;
+  var db=document.getElementById('drawBtn');db.disabled=drawn.length>=90;db.textContent='🎱 سحب رقم';
+  document.getElementById('over').classList.remove('show');
+  document.getElementById('cnt').textContent='خرج '+drawn.length+' من 90 — نكمّل الأرقام الباقية';
+  if(!noSave)saveGame();
+}
+function check(){
+  if(noSets){if(drawn.length>=90){stopAuto();document.getElementById('drawBtn').disabled=true;document.getElementById('cnt').textContent='انتهت كل الأرقام ٩٠'}return}
+  var winners=sets.filter(function(s){return won(s)&&wonIds.indexOf(s.id)<0});
+  if(winners.length){
+    finished=true;stopAuto();
+    var db=document.getElementById('drawBtn');db.disabled=drawn.length>=90;db.textContent='▶ كمّل السحب (الأرقام الباقية)';
+    var txt=winners.map(function(s){return s.name+' (سيت رقم '+s.id+')'}).join(' + ');
+    winners.forEach(function(s){wonIds.push(s.id)});winLog.push(txt);setWinTxt();
+    setTimeout(function(){
+      if(!finished)return;
+      document.getElementById('wn').textContent=txt;
+      document.getElementById('wt').textContent=(mode==='row'?'🏆 سطر!':'🏆 دمبلة!')+(winLog.length>1?' (فائز #'+winLog.length+')':'');
+      document.getElementById('over').classList.add('show');
+      lastWinners=winners;document.getElementById('confirmBox').innerHTML='';document.getElementById('confBtn').style.display='';
+      document.getElementById('prize').textContent=price>0?(winners.length>1?'الجائزة لكل فائز: '+rd(total()/winners.length)+' (من مجموع '+total()+')':'💰 المجموع الكلي: '+total()):'';
+      confetti();
+      say('🏆 الفائز '+(mode==='row'?'بالسطر':'بالدمبلة')+': '+txt);
+      speak('مبروك '+winners[0].name);
+    },2800);
+    return;
+  }
+  if(!rowDone&&mode==='full'){
+    var rw=sets.filter(function(s){return s.rows.some(isRowFull)});
+    if(rw.length){
+      rowDone=true;
+      say('🥇 أول سطر كامل: '+rw.map(function(s){return s.name+' (سيت '+s.id+')'}).join(' + '));
+    }
+  }
+}
+
+var lastWinners=[];
+function ticketHtml(s){
+  var cells='';
+  s.rows.forEach(function(row){
+    var full=mode==='row'&&isRowFull(row);
+    row.forEach(function(n){
+      cells+=drawn.indexOf(n)>-1?'<div class="m'+(full?' w':'')+'" style="--h:'+hue(n)+'">'+n+'</div>':'<div>'+n+'</div>';
+    });
+  });
+  return '<div class="set" style="--c1:'+s.pal[0]+';--c2:'+s.pal[1]+'"><div class="sh"><span><span class="num">#'+s.id+'</span>'+esc(s.name)+'</span><small>'+(mode==='row'?'سطر كامل':'كل الأرقام خرجت')+'</small></div><div class="tk"'+tkc(s)+'>'+cells+'</div></div>';
+}
+function showConfirm(){
+  document.getElementById('confirmBox').innerHTML=lastWinners.map(ticketHtml).join('');
+  document.getElementById('confBtn').style.display='none';
+}
+function confetti(){
+  var o=document.getElementById('over'),cols=['#ef4444','#f97316','#eab308','#22c55e','#3b82f6','#a855f7','#ec4899'];
+  for(var i=0;i<70;i++){
+    var d=document.createElement('div');d.className='cf';
+    d.style.left=rnd(100)+'%';d.style.background=cols[rnd(cols.length)];
+    d.style.animationDuration=(2+Math.random()*2.5)+'s';d.style.animationDelay=(Math.random()*1.2)+'s';
+    o.appendChild(d);
+    setTimeout(function(e){return function(){e.remove()}}(d),6000);
+  }
+}
+
+function tick(){
+  if(finished){stopAuto();return}
+  cd--;
+  if(cd<=0){draw();return}
+  document.getElementById('cnt').textContent='خرج '+drawn.length+' من 90 • التالي بعد '+cd+' ث';
+}
+function toggleAuto(){
+  if(timer){stopAuto();return}
+  if(finished)return;
+  if(!noSets&&!sets.length){say('أضف سيتاً واحداً على الأقل أولاً');return}
+  draw();timer=setInterval(tick,1000);
+  document.getElementById('autoBtn').textContent='⏸ إيقاف';
+}
+function stopAuto(){
+  if(timer){clearInterval(timer);timer=null}
+  document.getElementById('autoBtn').textContent='▶ سحب تلقائي';
+}
+
+function askConfirm(m,cb){document.getElementById('askT').textContent=m;document.getElementById('askY').onclick=function(){closeAsk();cb()};document.getElementById('ask').classList.add('show')}
+function closeAsk(){document.getElementById('ask').classList.remove('show')}
+function resetGame(){
+  if(drawn.length||sets.length)askConfirm('بتبدأ لعبة جديدة. الجولة الحالية تنحفظ في الجولات السابقة. تكمل؟',doReset);
+  else doReset();
+}
+function doReset(){
+  lastRound=null;roundId=null;winTxt='';winLog=[];wonIds=[];clearGame();stopAuto();drawn=[];rowDone=false;finished=false;
+  sets=[];serial=0;
+  var c=document.getElementById('cur');c.className='ball big empty';c.innerHTML='<i>–</i>';
+  document.getElementById('cnt').textContent=noSets?'اضغط سحب رقم للبدء':'أضف السيتات من 🎟️ ثم ابدأ السحب';
+  document.getElementById('msgs').innerHTML='';
+  document.getElementById('drawBtn').disabled=false;document.getElementById('drawBtn').textContent='🎱 سحب رقم';
+  document.getElementById('over').classList.remove('show');
+  openMenu(false);render();
+}
+
+function render(){
+  var b='';
+  for(var i=1;i<=90;i++)b+='<div class="ball'+(drawn.indexOf(i)>-1?' on':'')+'" style="--h:'+hue(i)+'">'+i+'</div>';
+  document.getElementById('board').innerHTML=b;
+  var r='';
+  drawn.slice(-6,-1).reverse().forEach(function(n){r+='<div class="ball" style="--h:'+hue(n)+'"><i>'+n+'</i></div>'});
+  document.getElementById('recent').innerHTML=r;
+  var started=drawn.length>0;
+  document.getElementById('addBox').style.display=started?'none':'block';
+  document.getElementById('setBox').style.display=started?'none':'block';
+  document.getElementById('m_row').className=mode==='row'?'on':'';
+  document.getElementById('m_full').className=mode==='full'?'on':'';
+  document.getElementById('modeLbl').textContent=mode==='row'?'🥇 اللعبة: أول سطر كامل يفوز':'🏆 اللعبة: أول سيت كامل يفوز';
+  document.getElementById('totalLbl').textContent=price>0&&sets.length&&!started?'💰 سعر السيت '+price+' × '+sets.length+' سيت = المجموع الكلي: '+total():'';
+  document.getElementById('totalLbl2').textContent=document.getElementById('totalLbl').textContent;
+  var h='';
+  sets.forEach(function(s){
+    var l=left(s),cells='';
+    s.rows.forEach(function(row){row.forEach(function(n){
+      if(drawn.indexOf(n)>-1)cells+='<div class="m" style="--h:'+hue(n)+'">'+n+'</div>';
+      else cells+='<div>'+n+'</div>';
+    })});
+    h+='<div class="set'+(won(s)?' win':'')+'" style="--c1:'+s.pal[0]+';--c2:'+s.pal[1]+'"><div class="sh"><span><span class="num">#'+s.id+'</span>'+esc(s.name)+'</span><span><small>باقي '+l+'</small>'+(started?'':' <button class="x" onclick="delSet('+s.id+')">✕</button>')+'</span></div><div class="tk"'+tkc(s)+'>'+cells+'</div></div>';
+  });
+  document.getElementById('sets').innerHTML=h;
+  document.getElementById('bd').textContent=sets.length;
+}
+function esc(t){return t.replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+
+var THEMES=[
+{n:'افتراضي',bg:''},
+{n:'ليل نجوم',dk:1,bg:'radial-gradient(circle,#fff 1px,transparent 1.6px) 0 0/40px 40px,radial-gradient(circle,rgba(255,255,255,.55) 1px,transparent 1.6px) 20px 20px/40px 40px,linear-gradient(160deg,#0f0c29,#302b63,#24243e)'},
+{n:'غروب',dk:1,bg:'linear-gradient(180deg,#ff9a56,#ff5e7e 55%,#7b2ff7)'},
+{n:'محيط',dk:1,bg:'radial-gradient(circle at 50% 100%,transparent 0 17px,rgba(255,255,255,.16) 18px 20px,transparent 21px) 0 0/40px 24px,linear-gradient(160deg,#00c6ff,#0072ff)'},
+{n:'قهوة',dk:1,bg:'repeating-linear-gradient(45deg,rgba(255,255,255,.05) 0 10px,transparent 10px 20px),linear-gradient(160deg,#4a2c17,#8b5a2b)'},
+{n:'نعناع',bg:'radial-gradient(circle,rgba(255,255,255,.7) 3px,transparent 4px) 0 0/26px 26px,linear-gradient(160deg,#d1fae5,#86efac)'},
+{n:'احتفال',bg:'radial-gradient(circle,#ef4444 3px,transparent 4px) 0 0/54px 54px,radial-gradient(circle,#3b82f6 3px,transparent 4px) 27px 14px/54px 54px,radial-gradient(circle,#eab308 3px,transparent 4px) 14px 40px/54px 54px,radial-gradient(circle,#22c55e 3px,transparent 4px) 40px 6px/54px 54px,#fff7e8'},
+{n:'ملكي',dk:1,bd:'#facc15',bg:'repeating-linear-gradient(135deg,rgba(250,204,21,.10) 0 2px,transparent 2px 16px),linear-gradient(135deg,#2e1065,#6d28d9)'},
+{n:'شفق',dk:1,bg:'radial-gradient(ellipse at 15% 0%,rgba(34,211,238,.55),transparent 55%),radial-gradient(ellipse at 85% 100%,rgba(168,85,247,.6),transparent 55%),linear-gradient(#0b1026,#1e1b4b)'},
+{n:'غابة',dk:1,bg:'radial-gradient(circle at 30% 30%,rgba(255,255,255,.09) 0 10px,transparent 11px) 0 0/48px 48px,radial-gradient(circle at 70% 70%,rgba(255,255,255,.06) 0 14px,transparent 15px) 0 0/48px 48px,linear-gradient(160deg,#064e3b,#16a34a)'},
+{n:'صحراء',bg:'repeating-linear-gradient(170deg,rgba(255,255,255,.22) 0 14px,transparent 14px 30px),linear-gradient(180deg,#fde7c0,#e9b872)'},
+{n:'ورد',dk:1,bg:'radial-gradient(circle,rgba(255,255,255,.18) 4px,transparent 5px) 0 0/30px 30px,linear-gradient(135deg,#be123c,#fb7185)'},
+{n:'مربعات',bg:'repeating-conic-gradient(#fff7e8 0 25%,#ffd9a0 0 50%) 0 0/44px 44px'},
+{n:'جليد',bg:'radial-gradient(circle,#fff 2px,transparent 3px) 0 0/30px 30px,linear-gradient(180deg,#e0f2fe,#bae6fd)'},
+{n:'نيون',dk:1,bg:'linear-gradient(rgba(34,211,238,.28) 1px,transparent 1px) 0 0/28px 28px,linear-gradient(90deg,rgba(236,72,153,.28) 1px,transparent 1px) 0 0/28px 28px,#12002b'},
+{n:'شروق',dk:1,bg:'radial-gradient(circle at 50% 125%,#fde047,#f97316 45%,#9a3412)'},
+{n:'فخم أسود',dk:1,bd:'#d4af37',bg:'repeating-linear-gradient(135deg,rgba(212,175,55,.12) 0 1px,transparent 1px 14px),linear-gradient(135deg,#0a0a0a,#2b2b2b)'},
+{n:'قوس قزح',bg:'linear-gradient(135deg,#fecaca,#fde68a,#bbf7d0,#bae6fd,#ddd6fe)'},
+{n:'وردي حلو',bg:'radial-gradient(circle,rgba(255,255,255,.8) 3px,transparent 4px) 0 0/24px 24px,linear-gradient(160deg,#fbcfe8,#f9a8d4)'},
+{n:'ذهبي',bd:'#b45309',bg:'repeating-linear-gradient(120deg,rgba(255,255,255,.25) 0 6px,transparent 6px 22px),linear-gradient(135deg,#fde68a,#f59e0b)'}
+];
+var CL={db:null,uid:null,t:null,g:null,p:null,sg:'',sp:'',sr:''};
+var BUILTIN=THEMES.length,customs=[],curTheme=0,venue='';
+function save(){var o={t:curTheme<BUILTIN?curTheme:0,v:venue};try{localStorage.setItem('dmbla',JSON.stringify(o))}catch(e){}CL.p=o;cloudSchedule()}
+function saveCustoms(){try{localStorage.setItem('dmbla_bgs',JSON.stringify(customs))}catch(e){}}
+function setVenue(v){
+  venue=v.trim();
+  var el=document.getElementById('venue');el.textContent=venue?'✨ '+venue+' ✨':'';el.classList.toggle('show',!!venue);save();
+}
+function applyTheme(i){
+  curTheme=i;var t=THEMES[i];
+  [document.querySelector('.stage'),document.getElementById('boardBox')].forEach(function(el){
+    if(!el)return;var st=el.style;
+    ['--ink','--mut','--cell'].forEach(function(k){st.removeProperty(k)});
+    st.background=t.bg||'';st.color='';st.borderColor=t.bd||'';
+    if(t.bg){
+      if(t.dk){st.setProperty('--ink','#fff');st.setProperty('--mut','rgba(255,255,255,.85)');st.setProperty('--cell','rgba(255,255,255,.18)')}
+      else{st.setProperty('--ink','#2a1f3d');st.setProperty('--mut','#5b4d78');st.setProperty('--cell','rgba(255,255,255,.78)')}
+      st.color='var(--ink)';
+    }
+  });
+  document.body.toggleAttribute('data-dk',!!t.dk);
+  var b=document.querySelectorAll('#themes button:not(#upBtn)');
+  for(var k=0;k<b.length;k++)b[k].classList.toggle('on',k===i);
+  save();
+}
+function addThemeBtn(t,i){
+  var b=document.createElement('button');b.type='button';b.setAttribute('aria-label',t.n);
+  b.style.background=t.bg||'var(--cell)';
+  b.innerHTML='<span>'+t.n+'</span>';b.onclick=function(){applyTheme(i)};
+  var h=document.getElementById('themes'),u=document.getElementById('upBtn');
+  if(u)h.insertBefore(b,u);else h.appendChild(b);
+}
+function customTheme(url,n){return {n:n,dk:1,bg:'linear-gradient(rgba(20,10,40,.4),rgba(20,10,40,.4)),url('+url+') center/cover'}}
+function pushCustom(url){var t=customTheme(url,'صورة '+(THEMES.length-BUILTIN+1));THEMES.push(t);addThemeBtn(t,THEMES.length-1);return THEMES.length-1}
+function buildThemes(){
+  THEMES.forEach(function(t,i){addThemeBtn(t,i)});
+  var u=document.createElement('button');u.type='button';u.id='upBtn';u.className='sec';u.setAttribute('aria-label','صورتي');
+  u.innerHTML='📷<span>صورتي</span>';u.onclick=function(){document.getElementById('bgFile').click()};
+  document.getElementById('themes').appendChild(u);
+}
+function addCustomBg(file){
+  if(!file)return;
+  var r=new FileReader();
+  r.onload=function(){
+    var im=new Image();
+    im.onload=function(){
+      var m=900,k=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');
+      c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
+      c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+      var url=c.toDataURL('image/jpeg',.8);
+      customs.push(url);saveCustoms();
+      applyTheme(pushCustom(url));
+    };
+    im.src=r.result;
+  };
+  r.readAsDataURL(file);
+}
+buildThemes();
+try{customs=JSON.parse(localStorage.getItem('dmbla_bgs')||'[]')||[]}catch(e){customs=[]}
+customs.forEach(function(u){pushCustom(u)});
+try{
+  var sv=JSON.parse(localStorage.getItem('dmbla')||'null');
+  if(sv){if(sv.v){document.getElementById('venueIn').value=sv.v;setVenue(sv.v)}applyTheme(THEMES[sv.t]?sv.t:0)}else applyTheme(0);
+}catch(e){applyTheme(0)}
+
+
+/* ===== الحفظ السحابي (يشتغل لما تفتح اللعبة من رابط Claude) ===== */
+function noop(){}
+function stat(t){var e=document.getElementById('saveSt');if(e)e.textContent=t}
+function lsOk(){try{localStorage.setItem('_t','1');localStorage.removeItem('_t');return true}catch(e){return false}}
+function cp(x){return 'data/users/'+CL.uid+'/'+x}
+function rcol(){return CL.db.collection(cp('lists/rounds'))}
+function cloudSchedule(){if(!CL.db)return;clearTimeout(CL.t);CL.t=setTimeout(cloudFlush,1200)}
+function cloudFlush(){
+  if(!CL.db)return;
+  var tasks=[];
+  if(CL.g){var gj=JSON.stringify(CL.g);if(gj!==CL.sg){CL.sg=gj;tasks.push(CL.db.doc(cp('game')).set({ts:CL.g.ts||Date.now(),j:CL.g.empty?'':gj}))}}
+  if(CL.p){var pj=JSON.stringify(CL.p);if(pj!==CL.sp){CL.sp=pj;tasks.push(CL.db.doc(cp('prefs')).set({ts:Date.now(),j:pj}))}}
+  if(lastRound){var rj=JSON.stringify(lastRound);if(rj!==CL.sr){CL.sr=rj;tasks.push(rcol().doc(String(lastRound.id)).set({ts:Date.now(),j:rj}))}}
+  if(!tasks.length)return;
+  Promise.all(tasks).then(function(){var d=new Date();stat('☁️ تم الحفظ بحسابك '+d.toLocaleTimeString('ar',{hour:'2-digit',minute:'2-digit'}))}).catch(function(){stat('⚠️ تعذّر الحفظ السحابي، الحفظ على هذا الجهاز فقط')});
+}
+function cloudDel(ids){
+  if(!CL.db)return;
+  if(ids){ids.forEach(function(id){rcol().doc(String(id)).delete().catch(noop)});return}
+  rcol().get().then(function(q){q.docs.forEach(function(x){x.ref&&x.ref.delete?x.ref.delete().catch(noop):rcol().doc(x.id).delete().catch(noop)})}).catch(noop);
+}
+function cloudLoad(){
+  var d=CL.db;
+  d.doc(cp('game')).get().then(function(sn){
+    var c=sn.exists?sn.data():null,loc=null;
+    try{loc=JSON.parse(localStorage.getItem(GK)||'null')}catch(e){}
+    if(c&&c.j&&!touched&&(c.ts||0)>((loc&&loc.ts)||0)){
+      var cg=JSON.parse(c.j);cg.ts=c.ts;
+      if((cg.drawn&&cg.drawn.length)||(cg.sets&&cg.sets.length)){applyState(cg,'☁️ تم استرجاع اللعبة');lastGS='';saveGame();render()}
+    }else if(loc&&loc.ts&&!(c&&(c.ts||0)>=loc.ts)){CL.g=loc;cloudSchedule()}
+  }).catch(noop);
+  d.doc(cp('prefs')).get().then(function(sn){
+    if(!sn.exists||!sn.data().j)return;var p=JSON.parse(sn.data().j);
+    if(p.v&&!venue){document.getElementById('venueIn').value=p.v;setVenue(p.v)}
+    if(THEMES[p.t]&&curTheme===0&&p.t)applyTheme(p.t);
+  }).catch(noop);
+  rcol().get().then(function(q){
+    var have={},byId={};getRounds().forEach(function(r){byId[r.id]=r});var loc=JSON.parse(JSON.stringify(byId));
+    q.docs.forEach(function(x){var v=x.data(),r;if(!v||!v.j)return;try{r=JSON.parse(v.j)}catch(e){return}
+      have[r.id]=1;if(!byId[r.id]||(byId[r.id].drawn||[]).length<(r.drawn||[]).length)byId[r.id]=r});
+    setRounds(Object.keys(byId).map(function(k){return byId[k]}).sort(function(a,b){return a.id-b.id}).slice(-30));
+    Object.keys(loc).forEach(function(k){if(!have[k])rcol().doc(k).set({ts:Date.now(),j:JSON.stringify(loc[k])}).catch(noop)});
+    if(document.getElementById('histDrawer').classList.contains('open'))renderHist();
+  }).catch(noop);
+}
+function cloudInit(){
+  stat(lsOk()?'💾 الحفظ على هذا الجهاز. افتحها من رابط Claude لحفظ سحابي بحسابك':'⚠️ المتصفح ما يسمح بالحفظ هنا. افتح اللعبة من رابط Claude');
+  if(!window.claude||!window.claude.use)return;
+  Promise.all([claude.use('user'),claude.use('db')]).then(function(r){
+    if(!r[0]||!r[1])return;
+    return r[0].id().then(function(id){
+      if(!id)return;CL.db=r[1];CL.uid=id;
+      stat('☁️ الحفظ السحابي شغال: جولاتك محفوظة بحسابك');cloudLoad();
+    });
+  }).catch(noop);
+}
+
+function bkExport(){
+  var g={drawn:drawn,sets:sets,serial:serial,mode:mode,price:price,secs:secs,noSets:noSets,rowDone:rowDone,finished:finished,rid:roundId,win:winTxt,wl:winLog,wi:wonIds,ts:Date.now()};
+  var o={app:'dmbla',v:1,game:(drawn.length||sets.length)?g:null,rounds:getRounds(),prefs:{t:curTheme<BUILTIN?curTheme:0,v:venue}};
+  var d=new Date(),fn='dumbla-'+d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()+'.json';
+  try{var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o)],{type:'application/json'}));a.download=fn;document.body.appendChild(a);a.click();a.remove()}catch(e){}
+  stat('💾 تم حفظ النسخة في ملف '+fn);
+}
+function bkImport(f){
+  if(!f)return;var r=new FileReader();
+  r.onload=function(){
+    try{
+      var o=JSON.parse(r.result);if(!o||o.app!=='dmbla')throw 0;
+      var byId={};getRounds().forEach(function(x){byId[x.id]=x});
+      (o.rounds||[]).forEach(function(x){if(!byId[x.id]||(byId[x.id].drawn||[]).length<(x.drawn||[]).length)byId[x.id]=x});
+      setRounds(Object.keys(byId).map(function(k){return byId[k]}).sort(function(a,b){return a.id-b.id}).slice(-30));
+      if(o.prefs){if(o.prefs.v){document.getElementById('venueIn').value=o.prefs.v;setVenue(o.prefs.v)}if(THEMES[o.prefs.t])applyTheme(o.prefs.t)}
+      if(o.game&&((o.game.drawn&&o.game.drawn.length)||(o.game.sets&&o.game.sets.length))){stopAuto();applyState(o.game,'📥 تم الاسترجاع');lastGS='';saveGame();render()}
+      openMenu(false);say('📥 تم استرجاع النسخة الاحتياطية والجولات السابقة');
+    }catch(e){stat('⚠️ هذا الملف ما هو نسخة صالحة من اللعبة')}
+  };
+  r.readAsText(f);
+}
+var GK='dmbla_game';
+var roundId=null,winTxt='',openRid=null,RK='dmbla_rounds',winLog=[],wonIds=[];
+function setWinTxt(){winTxt=winLog.length>1?winLog.map(function(t,i){return (i+1)+'- '+t}).join(' • '):(winLog[0]||'')}
+function getRounds(){try{return JSON.parse(localStorage.getItem(RK)||'[]')||[]}catch(e){return[]}}
+function setRounds(l){try{localStorage.setItem(RK,JSON.stringify(l))}catch(e){}}
+function upsertRound(){
+  if(!drawn.length)return;
+  var list=getRounds(),i=-1,n=1;
+  if(!roundId)roundId=Date.now();
+  list.forEach(function(x,k){if(x.id===roundId)i=k;if((x.n||0)>=n)n=(x.n||0)+1});
+  var r={id:roundId,n:i>-1?list[i].n:n,drawn:drawn.slice(),sets:sets,mode:mode,price:price,secs:secs,noSets:noSets,rowDone:rowDone,finished:finished,win:winTxt,wl:winLog,wi:wonIds};
+  lastRound=r;
+  if(i>-1)list[i]=r;else list.push(r);
+  if(list.length>30)list=list.slice(-30);
+  setRounds(list);
+}
+var lastGS='',touched=false,lastRound=null;
+function saveGame(){
+  var g={drawn:drawn,sets:sets,serial:serial,mode:mode,price:price,secs:secs,noSets:noSets,rowDone:rowDone,finished:finished,rid:roundId,win:winTxt,wl:winLog,wi:wonIds};
+  var gs=JSON.stringify(g);if(gs===lastGS)return;
+  lastGS=gs;touched=true;g.ts=Date.now();
+  try{upsertRound()}catch(e){}
+  try{localStorage.setItem(GK,JSON.stringify(g))}catch(e){}
+  CL.g=g;cloudSchedule();
+}
+function clearGame(){lastGS='';CL.g={ts:Date.now(),empty:1};cloudSchedule();try{localStorage.removeItem(GK)}catch(e){}}
+function applyState(g,note){
+  drawn=g.drawn||[];sets=g.sets||[];serial=g.serial||sets.length;mode=g.mode||'full';price=g.price||0;
+  secs=g.secs||7;cd=secs;noSets=!!g.noSets;rowDone=!!g.rowDone;finished=!!g.finished;
+  roundId=g.rid||g.id||null;winLog=g.wl||(g.win?[g.win]:[]);wonIds=g.wi||[];setWinTxt();
+  document.body.classList.toggle('ns',noSets);
+  document.getElementById('home').classList.remove('show');
+  document.getElementById('over').classList.remove('show');
+  document.getElementById('msgs').innerHTML='';
+  document.getElementById('secs').value=secs;
+  document.getElementById('price').value=price||'';
+  var c=document.getElementById('cur'),n=drawn[drawn.length-1];
+  if(n){c.className='ball big';c.style.setProperty('--h',hue(n));c.innerHTML='<i>'+n+'</i>'}
+  else{c.className='ball big empty';c.innerHTML='<i>–</i>'}
+  var cnt=document.getElementById('cnt');
+  if(finished)cnt.textContent=note+' • فيه فائز — خرج '+drawn.length+' رقم، تقدر تكمّل الباقي';
+  else if(drawn.length)cnt.textContent=note+' • خرج '+drawn.length+' من 90 — كمّل السحب';
+  else cnt.textContent=note+' — ابدأ السحب';
+  var db=document.getElementById('drawBtn');db.disabled=drawn.length>=90;db.textContent=(finished&&drawn.length<90)?'▶ كمّل السحب (الأرقام الباقية)':'🎱 سحب رقم';
+  if(finished&&winTxt)say('🏆 الفائز: '+winTxt);
+}
+function restoreGame(){
+  var g=null;try{g=JSON.parse(localStorage.getItem(GK)||'null')}catch(e){}
+  if(!g||!((g.drawn&&g.drawn.length)||(g.sets&&g.sets.length)))return false;
+  applyState(g,'✅ تم استرجاع اللعبة');
+  return true;
+}
+function loadRound(id){
+  var r=getRounds().filter(function(x){return x.id===id})[0];if(!r)return;
+  stopAuto();applyState(r,'📂 فتحت جولة #'+r.n);if(finished&&drawn.length<90)continueGame(true);saveGame();openHist(false);render();
+}
+function delRound(id){
+  askConfirm('تحذف هذي الجولة من السجل؟',function(){
+    setRounds(getRounds().filter(function(x){return x.id!==id}));
+    cloudDel([id]);
+    if(roundId===id)roundId=null;
+    renderHist();
+  });
+}
+function clearRounds(){
+  askConfirm('تمسح كل الجولات السابقة؟',function(){cloudDel(null);setRounds([]);roundId=null;renderHist()});
+}
+function viewRound(id){openRid=openRid===id?null:id;renderHist()}
+function renderHist(){
+  var list=getRounds().slice().reverse(),h='';
+  if(!list.length)h='<div class="hint">ما في جولات محفوظة بعد. أول ما تسحب رقم تنحفظ الجولة تلقائياً.</div>';
+  list.forEach(function(r){
+    var d='';try{d=new Date(r.id).toLocaleString('ar',{dateStyle:'short',timeStyle:'short'})}catch(e){}
+    var st=r.win?'🏆 '+esc(r.win)+(r.finished?'':' — الجولة مستمرة'):(r.drawn.length>=90?'🔚 اكتملت الأرقام':'⏸ غير منتهية');
+    var md=r.noSets?'بدون سيتات':(r.mode==='row'?'سطر واحد':'سيت كامل');
+    var body='';
+    if(openRid===r.id){
+      body+='<div class="chips">'+r.drawn.map(function(n){return '<span style="--h:'+hue(n)+'">'+n+'</span>'}).join('')+'</div>';
+      if(r.sets&&r.sets.length)body+='<div class="hint" style="text-align:right">السيتات: '+r.sets.map(function(s){return '#'+s.id+' '+esc(s.name)}).join('، ')+'</div>';
+    }
+    h+='<div class="rd'+(r.id===roundId?' cur':'')+'"><b>جولة #'+r.n+(r.id===roundId?' (الحالية)':'')+'</b><small>'+d+' • '+md+' • '+r.drawn.length+' رقم</small><div style="margin-top:4px">'+st+'</div>'+body+
+      '<div class="acts"><button class="sec" onclick="viewRound('+r.id+')">👁 '+(openRid===r.id?'إخفاء':'الأرقام')+'</button><button onclick="loadRound('+r.id+')">'+(r.drawn.length>=90?'📂 فتح':'▶ كمّل السحب')+'</button><button class="x" onclick="delRound('+r.id+')">✕</button></div></div>';
+  });
+  document.getElementById('histList').innerHTML=h;
+}
+function openHist(o){
+  var d=document.getElementById('histDrawer');d.classList.toggle('open',o);
+  if(o){document.getElementById('drawer').classList.remove('open');document.getElementById('setsDrawer').classList.remove('open');renderHist()}
+  document.getElementById('scrim').classList.toggle('show',o);
+}
+
+function applyLay(){
+  var h=window.matchMedia('(orientation:landscape) and (min-width:640px)').matches;
+  document.body.classList.toggle('hl',h);
+}
+function tkc(s){var m=0;s.rows.forEach(function(r){if(r.length>m)m=r.length});return m&&m!==5?' style="grid-template-columns:repeat('+m+',1fr)"':''}
+var genLoaded=false;
+function openGen(o){
+  var ov=document.getElementById('genOv');
+  if(o){
+    if(!genLoaded){
+      var t=document.getElementById('genSrc').textContent.replace(/<\\\/script/gi,'<'+'/script');
+      t=t.replace('<head>','<head><script>window.__IN_GAME=1<'+'/script>');
+      document.getElementById('genFrame').srcdoc=t;genLoaded=true;
+    }
+    openMenu(false);openSets(false);
+  }
+  ov.classList.toggle('on',o);
+}
+window.addEventListener('message',function(e){
+  var f=document.getElementById('genFrame');
+  if(!f||e.source!==f.contentWindow||!e.data)return;
+  var reply=function(m){try{f.contentWindow.postMessage({type:'dumbala-result',msg:m},'*')}catch(x){}};
+  if(e.data.type==='dumbala-pdf'){
+    var buf=e.data.buffer;
+    if(!buf||!buf.byteLength){reply('الملف غير صالح.');return}
+    var fb=function(){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf],{type:'application/pdf'}));a.download='dumbala-sets.pdf';document.body.appendChild(a);a.click();a.remove();reply('تم تنزيل الملف.')};
+    if(!window.claude||!claude.use){fb();return}
+    claude.use('downloads').then(function(d){
+      if(!d){fb();return}
+      return d.save({filename:'dumbala-sets.pdf',data:buf}).then(function(){reply('✅ تم، اختر مكان الحفظ في الملفات.')});
+    }).catch(function(er){reply(er&&er.code==='declined'?'تم إلغاء الحفظ.':'ما قدر يحفظ الملف ('+((er&&er.code)||'خطأ')+')')});
+    return;
+  }
+  if(e.data.type!=='dumbala-sets')return;
+  if(drawn.length){reply('ما تقدر تضيف سيتات بعد بدء السحب. ابدأ لعبة جديدة أولاً.');return}
+  var rows=e.data.rows||[],nm=String(e.data.name||'').slice(0,30)||'—';
+  if(!rows.length){reply('ما في سيتات للإضافة.');return}
+  rows.forEach(function(r){serial++;sets.push({id:serial,name:nm,pal:PAL[(serial-1)%PAL.length],rows:r})});
+  chooseMode(false);render();saveGame();
+  reply('✅ تمت إضافة '+rows.length+' سيت إلى اللعبة.');
+  setTimeout(function(){openGen(false);openSets(true)},900);
+});
+window.addEventListener('resize',applyLay);
+['gesturestart','gesturechange','gestureend'].forEach(function(g){document.addEventListener(g,function(e){e.preventDefault()})});
+window.addEventListener('pagehide',function(){saveGame()});
+window.addEventListener('beforeunload',function(){saveGame()});
+document.addEventListener('freeze',function(){saveGame()});
+document.addEventListener('visibilitychange',function(){if(document.hidden){saveGame();cloudFlush()}});
+setInterval(function(){if(drawn.length||sets.length)saveGame()},4000);
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+applyLay();
+restoreGame();
+cloudInit();
+render();
+</script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<script>
+function winBox(html){
+  var o=document.getElementById('winOv');
+  if(!o){o=document.createElement('div');o.id='winOv';o.className='over';document.body.appendChild(o)}
+  o.innerHTML='<div class="in">'+html+'<button style="width:100%;margin-top:12px" onclick="document.getElementById(\'winOv\').classList.remove(\'show\')">إغلاق</button></div>';
+  o.classList.add('show');
+}
+function showWin(text){
+  var db={};try{db=JSON.parse(localStorage.getItem('dmb-qr-v1'))||{}}catch(e){}
+  var old=db[text],ns=text.match(/سيت (\d+)/),cm=text.match(/كود: (\w+)/);
+  var rest=text.replace(/سيت \d+/,'').replace(/كود: \w+/,'');
+  var nums=old?(old.grid?old.grid.filter(function(v){return v}):old.nums):(ns&&cm&&/^[\d\[\]\s]+$/.test(rest)?(rest.match(/\d+/g)||[]).map(Number):[]);
+  if(!nums.length){winBox('<b>هذا الباركود ما فيه أرقام سيت. ولّد السيت من جديد واطبعه.</b>');return}
+  var n=old?old.n:+ns[1],code=old?text:cm[1];
+  var left=nums.filter(function(v){return drawn.indexOf(v)<0});
+  var head=left.length?'❌ ليس دمبلة — باقي '+left.length+': '+left.join('، '):'✅ دمبلة صحيحة!';
+  winBox('<p>'+head+'</p><b>سيت '+n+' — الكود: <span dir="ltr">'+code+'</span></b><div dir="ltr" style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:10px">'
+    +nums.map(function(v){return '<span style="padding:10px 0;border:3px solid #000;border-radius:10px;font-weight:800;color:#000;background:'+(drawn.indexOf(v)<0?'#fff':'#4ade80')+'">'+v+'</span>'}).join('')+'</div>');
+}
+/* يبحث في ملفات الماسح وفي سيتات المولّد على هذا الجهاز */
+/* «موجود» فقط إذا كان محفوظاً في ملفات الماسح (ملفاتي). السيتات المولّدة لا تُحسب */
+function codeOf(t){var m=String(t).match(/كود:\s*(\w+)/);return (m?m[1]:String(t).trim()).toUpperCase()}
+function showExists(text){
+  var files={};
+  try{files=JSON.parse(localStorage.getItem('barcodes')).files||{}}catch(e){}
+  var code=codeOf(text),ns=text.match(/سيت (\d+)/);
+  var where=Object.keys(files).filter(function(f){return files[f].some(function(x){return codeOf(x)===code})});
+  var found=where.length>0;
+  var h='<p style="color:'+(found?'#16a34a':'#dc2626')+'">'+(found?'✅ السيت موجود':'❌ السيت غير موجود')+'</p>';
+  if(ns)h+='<b>سيت '+ns[1]+'</b><br>';
+  h+='<b dir="ltr" style="word-break:break-all">'+esc(code)+'</b>';
+  h+='<div class="hint">'+(found?'محفوظ في: '+esc(where.join('، ')):'غير محفوظ في ملفاتك')+'</div>';
+  winBox(h);
+}
+var camStream=null,camTry=0;
+function stopCam(){
+  camTry++;
+  if(camStream){camStream.getTracks().forEach(function(t){t.stop()});camStream=null}
+  var o=document.getElementById('camOv');if(o)o.remove();
+}
+function liveScan(done){
+  stopAuto();stopCam();
+  if(!window.jsQR){winBox('<b>تعذر تحميل قارئ الباركود، تأكد من الإنترنت.</b>');return}
+  var fail=function(){stopCam();winBox('<b>ما قدرت أفتح الكاميرا. اسمح بالكاميرا، أو استعمل «فحص من صورة الباركود».</b>')};
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){fail();return}
+  var o=document.createElement('div');o.id='camOv';o.className='over show';
+  o.innerHTML='<div class="in"><b>وجّه الكاميرا على الباركود</b><video playsinline muted style="width:100%;border-radius:12px;margin:10px 0"></video><button style="width:100%" onclick="stopCam()">إلغاء</button></div>';
+  document.body.appendChild(o);
+  var v=o.querySelector('video'),c=document.createElement('canvas'),x=c.getContext('2d'),my=camTry;
+  function tick(){
+    if(my!==camTry)return;
+    if(v.videoWidth){
+      c.width=v.videoWidth;c.height=v.videoHeight;x.drawImage(v,0,0);
+      var hit=jsQR(x.getImageData(0,0,c.width,c.height).data,c.width,c.height);
+      if(hit&&hit.data){stopCam();(done||showWin)(hit.data.trim());return}
+    }
+    setTimeout(tick,200);
+  }
+  navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280}},audio:false}).then(function(st){
+    if(my!==camTry){st.getTracks().forEach(function(t){t.stop()});return}
+    camStream=st;v.srcObject=st;v.play().catch(function(){});tick();
+  }).catch(function(){if(my===camTry)fail()});
+}
+document.addEventListener('visibilitychange',function(){if(document.hidden)stopCam()});
+function checkWin(inp){
+  var f=inp.files[0];inp.value='';if(!f)return;
+  if(!window.jsQR){winBox('<b>تعذر تحميل قارئ الباركود، تأكد من الإنترنت.</b>');return}
+  var url=URL.createObjectURL(f),im=new Image();
+  im.onload=function(){
+    var sizes=[1000,1600,600],hit=null;
+    for(var i=0;i<sizes.length&&!hit;i++){
+      var k=Math.min(1,sizes[i]/Math.max(im.width,im.height)),c=document.createElement('canvas');
+      c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
+      var x=c.getContext('2d');x.drawImage(im,0,0,c.width,c.height);
+      hit=jsQR(x.getImageData(0,0,c.width,c.height).data,c.width,c.height);
+    }
+    URL.revokeObjectURL(url);
+    if(hit)showWin(hit.data.trim());else winBox('<b>ما قدرت أقرأ الباركود، صوّره من قريب وبإضاءة جيدة.</b>');
+  };
+  im.onerror=function(){winBox('<b>تعذر فتح الصورة.</b>')};
+  im.src=url;
+}
+</script>
+<style>
+#authOv{position:fixed;inset:0;z-index:9999;background:var(--bg);color:var(--ink);display:flex;overflow-y:auto;padding:calc(env(safe-area-inset-top,0px) + 20px) 20px 20px}
+#authOv[hidden],#smsOv[hidden]{display:none}
+#smsOv{position:fixed;inset:0;z-index:10000;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;justify-content:center;gap:10px;padding:20px}
+#smsOv>*{width:100%;max-width:360px;margin-inline:auto;flex:none;text-align:center}
+#authOv form{margin:auto;width:100%;max-width:360px;display:flex;flex-direction:column;gap:10px}
+#authOv input{flex:none;width:100%}
+#authMsg{min-height:24px;text-align:center;font-weight:700;color:var(--acc)}
+</style>
+<div id="authOv">
+  <form id="authForm">
+    <h1 style="padding:0">🎉 لعبة الدمبلة</h1>
+    <div class="seg"><button type="button" id="tabIn" class="on">تسجيل الدخول</button><button type="button" id="tabUp">إنشاء حساب</button></div>
+    <input id="auPhone" type="tel" inputmode="tel" autocomplete="username" placeholder="رقم الهاتف: 07XXXXXXXXX" dir="ltr">
+    <input id="auPass" type="password" autocomplete="current-password" placeholder="كلمة المرور (6 أحرف أو أكثر)">
+    <input id="auPass2" type="password" autocomplete="new-password" placeholder="أعد كتابة كلمة المرور" hidden>
+    <button id="auGo" type="submit">دخول</button>
+    <button type="button" class="sec" id="auForgot">نسيت كلمة المرور؟</button>
+    <div id="authMsg" role="status">جارٍ التحميل…</div>
+    <button type="button" class="sec" id="auSkip" hidden>تجربة بدون حساب</button>
+  </form>
+</div>
+<script>/* من سجّل دخوله سابقاً يدخل مباشرة، بدون انتظار تحميل Firebase */
+try{if(localStorage.getItem('dmb_owner'))document.getElementById('authOv').hidden=true}catch(e){}</script>
+<div id="smsOv" hidden>
+  <h3 id="smsTitle"></h3>
+  <input id="smsPhone" type="tel" inputmode="tel" placeholder="رقم الهاتف: 07XXXXXXXXX" dir="ltr">
+  <button id="smsSend">أرسل الرمز</button>
+  <input id="smsCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="رمز التأكيد (6 أرقام)" dir="ltr">
+  <input id="smsPass" type="password" autocomplete="new-password" placeholder="كلمة المرور الجديدة">
+  <button id="smsOk">تأكيد</button>
+  <div id="smsMsg" role="status"></div>
+  <button class="sec" id="smsClose">إلغاء</button>
+  <div id="recap"></div>
+</div>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script>
+(function(){
+/* ▼▼▼ ضع إعدادات مشروعك من Firebase هنا ▼▼▼ */
+var CONFIG={
+  apiKey:"AIzaSyC1ARSk6lsLJrVorAo1fVhDKSj3djXsclc",
+  authDomain:"dumbala-28260.firebaseapp.com",
+  projectId:"dumbala-28260",
+  appId:"1:770376061708:web:481e98e770ee19a0e56f29"
+};
+/* ▲▲▲ */
+var KEYS=['dmbla','dmbla_bgs','dmbla_game','dmbla_rounds','barcodes','barcodes_archive','dmb-qr-v1'];
+var OWNER='dmb_owner',BASE='dmb_base',SIZE=200000;
+var $=function(i){return document.getElementById(i)};
+var isUp=false,uid=null,ref=null,ready=false,running=null,timer=null,base={};
+function msg(t){$('authMsg').textContent=t}
+function get(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function set(k,v){v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}
+function sig(v){
+  if(v===null)return'';
+  v=v.replace(/"ts":\d+,?/g,'');
+  var h=5381;for(var i=0;i<v.length;i++)h=(h*33^v.charCodeAt(i))>>>0;
+  return v.length+':'+h;
+}
+function saveBase(){set(BASE,JSON.stringify(base))}
+function clearLocal(){KEYS.forEach(function(k){set(k,null)});set(OWNER,null);set(BASE,null);base={}}
+/* يمنع اللعبة من الكتابة فوق البيانات قبل إعادة التحميل */
+function reload(){window.saveGame=function(){};window.cloudFlush=function(){};location.reload()}
+
+function upload(k,v){
+  var b=firebase.firestore().batch(),n=v===null?0:Math.max(1,Math.ceil(v.length/SIZE));
+  for(var i=0;i<n;i++)b.set(ref.doc(k+'~'+i),{d:v.slice(i*SIZE,(i+1)*SIZE)});
+  b.set(ref.doc(k),{n:n,at:Date.now()});
+  return b.commit().then(function(){base[k]=sig(v);saveBase()});
+}
+function push(){
+  if(!ready)return Promise.reject(new Error('not-ready'));
+  if(running)return running.then(push);
+  var jobs=KEYS.filter(function(k){return sig(get(k))!==(base[k]||'')}).map(function(k){return upload(k,get(k))});
+  if(!jobs.length)return Promise.resolve();
+  running=Promise.all(jobs).then(function(){running=null},function(e){running=null;throw e});
+  return running;
+}
+function pull(){
+  return ref.get({source:'server'}).then(function(q){
+    var docs={},changed=false,mine=get(OWNER)===uid;
+    q.forEach(function(x){docs[x.id]=x.data()});
+    try{base=mine?JSON.parse(get(BASE)||'{}'):{}}catch(e){base={}}
+    if(!mine&&get(OWNER)){clearLocal();changed=true}
+    KEYS.forEach(function(k){
+      var m=docs[k],local=get(k);
+      if(!m)return;                                   /* غير موجود بالسحابة: يُرفع لاحقاً */
+      if(mine&&sig(local)!==(base[k]||''))return;     /* تغيّر على هذا الجهاز: يُرفع */
+      var v=null;
+      if(m.n){v='';for(var i=0;i<m.n;i++)v+=docs[k+'~'+i].d}
+      if(sig(v)!==sig(local)){set(k,v);changed=true}
+      base[k]=sig(v);
+    });
+    set(OWNER,uid);saveBase();
+    return changed;
+  });
+}
+function start(){
+  pull().then(function(changed){
+    if(changed){reload();return}
+    ready=true;$('authOv').hidden=true;
+    push().catch(function(){});
+    clearInterval(timer);timer=setInterval(function(){push().catch(function(){})},3000);
+  }).catch(function(){
+    if(get(OWNER)===uid){$('authOv').hidden=true}       /* بدون إنترنت: نلعب من بيانات الجهاز */
+    else msg('تعذّر جلب بياناتك. تأكد من الإنترنت، سنعيد المحاولة…');
+    setTimeout(function(){if(uid&&!ready)start()},8000);
+  });
+}
+function phoneId(p){
+  p=p.replace(/[٠-٩]/g,function(c){return'٠١٢٣٤٥٦٧٨٩'.indexOf(c)})
+     .replace(/[۰-۹]/g,function(c){return'۰۱۲۳۴۵۶۷۸۹'.indexOf(c)})
+     .replace(/\D/g,'').replace(/^00/,'');
+  if(/^07\d{9}$/.test(p))p='964'+p.slice(1);
+  else if(/^7\d{9}$/.test(p))p='964'+p;
+  return p.length>=10&&p.length<=15?p+'@phone.dumbala.app':null;
+}
+function tab(up){
+  isUp=up;$('tabUp').classList.toggle('on',up);$('tabIn').classList.toggle('on',!up);
+  $('auPass2').hidden=!up;$('auGo').textContent=up?'إنشاء الحساب':'دخول';msg('');
+}
+function logoutButton(){
+  var b=document.createElement('button');b.className='sec full';b.textContent='🚪 تسجيل الخروج';
+  b.onclick=function(){
+    askConfirm('تسجيل الخروج؟ بياناتك تبقى محفوظة بحسابك.',function(){
+      saveGame();
+      var slow=new Promise(function(_,no){setTimeout(no,8000)});
+      Promise.race([push(),slow]).then(function(){
+        clearInterval(timer);ready=false;
+        return firebase.auth().signOut().then(function(){clearLocal();reload()});
+      }).catch(function(){winBox('<b>ما قدرنا نحفظ آخر التغييرات. اتصل بالإنترنت ثم سجّل الخروج.</b>')});
+    });
+  };
+  $('drawer').appendChild(b);
+}
+
+/* ===== رمز SMS: تأكيد الرقم + نسيت كلمة المرور ===== */
+var sms={mode:'',conf:null,ver:null,app:null};
+function note(t){$('smsMsg').textContent=t}
+function smsErr(e){
+  note({'auth/invalid-verification-code':'الرمز غير صحيح.',
+    'auth/code-expired':'انتهت صلاحية الرمز، أرسل رمزاً جديداً.',
+    'auth/too-many-requests':'محاولات كثيرة، انتظر قليلاً.',
+    'auth/billing-not-enabled':'إرسال الرسائل يحتاج تفعيل خطة Blaze في Firebase.',
+    'auth/operation-not-allowed':'فعّل الدخول بالهاتف واسمح بدولة الرقم في Firebase.',
+    'auth/credential-already-in-use':'هذا الرقم مربوط بحساب آخر.'}[e.code]||'تعذّرت العملية ('+(e.code||e.message)+')');
+}
+function openSms(mode){
+  sms.mode=mode;sms.conf=null;note('');
+  var link=mode==='link';
+  $('smsTitle').textContent=link?'أكّد رقمك حتى تقدر تسترجع كلمة المرور':'نسيت كلمة المرور';
+  $('smsPhone').value=link?'+'+firebase.auth().currentUser.email.split('@')[0]:$('auPhone').value;
+  $('smsPhone').readOnly=link;
+  $('smsPass').hidden=link;$('smsPass').value='';$('smsCode').value='';
+  $('smsCode').hidden=$('smsOk').hidden=true;
+  $('smsClose').textContent=link?'لاحقاً':'إلغاء';
+  $('smsOv').hidden=false;
+}
+function closeSms(){$('smsOv').hidden=true}
+function resetAuth(){
+  if(!sms.app)sms.app=firebase.initializeApp(CONFIG,'reset');   /* منفصل حتى لا يتأثر الدخول الحالي */
+  var a=sms.app.auth();a.languageCode='ar';return a;
+}
+$('smsClose').onclick=closeSms;
+$('auForgot').onclick=function(){
+  if(!window.firebase||!firebase.apps.length){msg('أضف إعدادات Firebase أولاً.');return}
+  openSms('reset');
+};
+$('smsSend').onclick=function(){
+  var id=phoneId($('smsPhone').value);
+  if(!id){note('اكتب رقم هاتف صحيح.');return}
+  var num='+'+id.split('@')[0],link=sms.mode==='link';
+  note('جارٍ الإرسال…');$('smsSend').disabled=true;
+  var a=link?firebase.auth():resetAuth();a.languageCode='ar';
+  var go=a.setPersistence(link?'local':'none').then(function(){
+    if(sms.ver)sms.ver.clear();
+    $('recap').innerHTML='<div></div>';
+    sms.ver=new firebase.auth.RecaptchaVerifier($('recap').firstChild,{size:'invisible'},link?firebase.app():sms.app);
+    return link?a.currentUser.linkWithPhoneNumber(num,sms.ver):a.signInWithPhoneNumber(num,sms.ver);
+  });
+  go.then(function(c){sms.conf=c;$('smsCode').hidden=$('smsOk').hidden=false;note('وصلك رمز برسالة، اكتبه هنا.')})
+    .catch(smsErr).then(function(){$('smsSend').disabled=false});
+};
+$('smsOk').onclick=function(){
+  var code=$('smsCode').value.trim(),pw=$('smsPass').value,link=sms.mode==='link';
+  if(!sms.conf)return;
+  if(!link&&pw.length<6){note('كلمة المرور الجديدة 6 أحرف على الأقل.');return}
+  note('لحظة…');$('smsOk').disabled=true;
+  var done=sms.conf.confirm(code).then(function(r){
+    if(link){closeSms();var b=$('linkBtn');if(b)b.remove();return}
+    var u=r.user,has=u.providerData.some(function(p){return p.providerId==='password'});
+    if(!has){
+      var drop=r.additionalUserInfo&&r.additionalUserInfo.isNewUser?u.delete():resetAuth().signOut();
+      return drop.then(function(){note('ماكو حساب مؤكَّد بهذا الرقم.')});
+    }
+    var email=u.email;
+    return u.updatePassword(pw).then(function(){return resetAuth().signOut()}).then(function(){
+      closeSms();return firebase.auth().signInWithEmailAndPassword(email,pw);
+    });
+  });
+  done.catch(smsErr).then(function(){$('smsOk').disabled=false});
+};
+function offerLink(u){
+  var old=$('linkBtn');if(old)old.remove();
+  if(u.providerData.some(function(p){return p.providerId==='phone'}))return;
+  var b=document.createElement('button');b.id='linkBtn';b.className='sec full';
+  b.textContent='📱 تأكيد رقم الهاتف';b.onclick=function(){openMenu(false);openSms('link')};
+  $('drawer').appendChild(b);
+  if(isUp)openSms('link');
+}
+
+$('tabIn').onclick=function(){tab(false)};
+$('tabUp').onclick=function(){tab(true)};
+$('auSkip').onclick=function(){$('authOv').hidden=true};
+$('authForm').onsubmit=function(e){
+  e.preventDefault();
+  if(!window.firebase||!firebase.apps.length){msg('أضف إعدادات Firebase أولاً.');return}
+  var id=phoneId($('auPhone').value),pw=$('auPass').value;
+  if(!id){msg('اكتب رقم هاتف صحيح.');return}
+  if(pw.length<6){msg('كلمة المرور 6 أحرف على الأقل.');return}
+  if(isUp&&pw!==$('auPass2').value){msg('كلمتا المرور غير متطابقتين.');return}
+  msg('لحظة…');$('auGo').disabled=true;
+  var a=firebase.auth();
+  (isUp?a.createUserWithEmailAndPassword(id,pw):a.signInWithEmailAndPassword(id,pw)).catch(function(er){
+    msg({'auth/email-already-in-use':'هذا الرقم عنده حساب، سجّل الدخول.',
+      'auth/invalid-credential':'الرقم أو كلمة المرور غير صحيحة.',
+      'auth/too-many-requests':'محاولات كثيرة، انتظر قليلاً.',
+      'auth/network-request-failed':'لا يوجد اتصال بالإنترنت.'}[er.code]||'تعذّر الدخول ('+er.code+')');
+  }).then(function(){$('auGo').disabled=false});
+};
+
+if(CONFIG.apiKey.indexOf('PUT_')===0){msg('لم تُضف إعدادات Firebase بعد.');$('auSkip').hidden=false;return}
+if(!window.firebase){
+  if(get(OWNER))$('authOv').hidden=true;else msg('تعذّر الاتصال. تأكد من الإنترنت وأعد فتح اللعبة.');
+  return;
+}
+firebase.initializeApp(CONFIG);
+logoutButton();
+msg('');
+firebase.auth().onAuthStateChanged(function(u){
+  if(u){uid=u.uid;ref=firebase.firestore().collection('users').doc(uid).collection('kv');msg('جارٍ جلب بياناتك…');offerLink(u);start()}
+  else{uid=null;ready=false;closeSms();$('authOv').hidden=false;msg('')}
+});
+})();
+</script>
+<style>
+#onOv{position:fixed;inset:0;z-index:60;background:var(--bg);color:var(--ink);overflow-y:auto;padding:calc(env(safe-area-inset-top,0px) + 14px) 14px calc(env(safe-area-inset-bottom,0px) + 20px)}
+#onOv[hidden]{display:none}
+#onOv .box{max-width:520px;margin:auto;display:flex;flex-direction:column;gap:10px;text-align:center}
+#onOv input{width:100%;flex:none}
+#onOv .it{border:1px solid #8886;border-radius:14px;padding:10px}
+#onOv .g{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;direction:ltr;margin-top:6px}
+#onOv .g b{padding:8px 0;border-radius:8px;background:#fff;color:#111}
+#onOv .g b.m{background:#22c55e;color:#fff}
+#onOv.in #onBack,#onOv.in .box>h2,#onOv.in #onMe,#onOv.in #onName{display:none}
+#onOv .onstage{background:linear-gradient(165deg,#1e1048,#46197a);color:#fff;border:2px solid #f5c542;border-radius:22px;padding:14px 8px;display:flex;flex-direction:column;align-items:center;gap:12px}
+#onOv .onball{width:104px;height:104px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:50px;font-weight:900;color:#2a1055;background:radial-gradient(circle at 35% 30%,#ffe58a,#f59e0b);box-shadow:0 0 22px #f59e0b88}
+#onOv .onboard{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;width:100%;direction:ltr}
+#onOv .onboard span{all:unset;box-sizing:border-box;aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:50%;background:#ffffff1a;color:#ffffff8c;font:800 clamp(11px,3.4vw,16px)/1 system-ui}
+#onOv .onboard span.hit{background:#fff;color:#3b1670}
+#onOv .onboard span.now{background:#f5c542;color:#111;box-shadow:0 0 12px #f5c542}
+#onOv{background:radial-gradient(circle at 50% 0%,#46197a,#140a30 70%);color:#fff}
+#onOv h2{color:#f5c542;margin:4px 0}
+#onOv #onMe{align-self:center;background:linear-gradient(135deg,#ffe58a,#f59e0b);color:#2a1055;font-weight:900;border-radius:99px;padding:10px 22px}
+#onOv .it{background:#ffffff12;border:1px solid #f5c54255;border-radius:18px}
+#onOv button{border-radius:16px;font-weight:800;box-shadow:0 6px 16px #0005}
+#onOv button.sec{background:#ffffff1c;color:#fff}
+#onOv button[data-a=buy],#onOv button[data-a=go]{background:linear-gradient(135deg,#ffe58a,#f59e0b);color:#2a1055;font-size:19px;padding:15px}
+#onOv button[data-id]{background:linear-gradient(135deg,#7c3aed,#ec4899);color:#fff;padding:18px;margin-bottom:10px;font-size:17px}
+#onOv input,#onOv select{background:#fff;color:#1e1048;border-radius:14px}
+#onOv .g b{border-radius:50%;aspect-ratio:1;display:flex;align-items:center;justify-content:center;padding:0}
+#onOv .g b.m{background:#f5c542;color:#111}
+#onOv .box{background:transparent;border:0;box-shadow:none;padding:0;color:#fff}
+#onOv .it,#onOv .it b,#onOv .it div,#onOv .hint,#onOv label,#onOv #onMsg{color:#fff;opacity:1}
+#onOv .g b{color:#1e1048}
+#onOv .g b.m{color:#111}
+#onOv #onMe,#onOv #onMe *{color:#2a1055}
+#onOv [hidden]{display:none!important}
+#onOv section{display:flex;flex-direction:column;gap:12px}
+#onOv h3{margin:4px 0 0;color:#f5c542;font-size:17px}
+#onOv button{width:100%;margin:4px 0;min-height:46px}
+#onOv input{box-sizing:border-box;width:100%;margin:6px 0;padding:12px}
+#onTabs{display:flex;gap:6px;margin-bottom:6px}
+#onOv #onTabs button{flex:1;padding:8px 2px;font-size:13px;background:#ffffff14;color:#fff}
+#onOv #onTabs button.sel{background:#f5c542;color:#2a1055}
+#onOv .wallet-card{margin:12px 0 14px;padding:13px;border:1px solid #d6a936;border-radius:18px;background:linear-gradient(145deg,#21143f,#38205d 58%,#1c1537);box-shadow:0 8px 22px #0004;color:#fff}
+#onOv .wallet-head{display:flex;justify-content:space-between;align-items:center;color:#f8d46b;font-weight:900;margin-bottom:10px}
+#onOv .wallet-head small{font-size:11px;color:#d7c9f4;font-weight:500}
+#onOv .wallet-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+#onOv .wallet-balance{display:flex;align-items:center;gap:9px;padding:12px 8px;border-radius:13px;background:#ffffff12;border:1px solid #ffffff20;min-width:0}
+#onOv .wallet-icon{width:39px;height:39px;flex:0 0 39px;display:grid;place-items:center;border-radius:50%;font-size:23px;font-weight:900}
+#onOv .coin-balance .wallet-icon{background:linear-gradient(145deg,#ffe58a,#d58a12);color:#5c3500;border:2px solid #fff0ad;box-shadow:0 2px 9px #f5b52b66}
+#onOv .diamond-balance .wallet-icon{background:linear-gradient(145deg,#b8f3ff,#6d6bff);color:#18205e;border:2px solid #e5faff}
+#onOv .wallet-balance small{display:block;color:#e0d7f1;font-size:11px}
+#onOv .wallet-balance strong{display:block;color:#fff;font-size:21px;direction:ltr;text-align:right;overflow-wrap:anywhere}
+#onOv .wallet-id{margin-top:10px;padding:8px 10px;border-radius:10px;background:#0003;color:#e8def8;font-size:12px;direction:rtl;overflow-wrap:anywhere}
+#onOv .wallet-id b{color:#ffdf82;direction:ltr;unicode-bidi:embed;letter-spacing:.4px}
+</style>
+<div id="onOv" hidden><div class="box">
+ <button class="sec" id="onBack">→ رجوع</button>
+ <h2>🌐 دمبلة أونلاين</h2>
+ <div id="onMe"></div>
+ <div class="wallet-card">
+  <div class="wallet-head">👛 محفظتي <small>رصيد الحساب</small></div>
+  <div class="wallet-grid">
+   <div class="wallet-balance coin-balance"><span class="wallet-icon">₿</span><div><small>كوينزاتي</small><strong id="onCoinsView">0</strong></div></div>
+   <div class="wallet-balance diamond-balance"><span class="wallet-icon">💎</span><div><small>ألماساتي</small><strong id="onDiamView">0</strong></div></div>
+  </div>
+  <div class="wallet-id">🆔 الآيدي الخاص: <b id="onPlayerId">—</b> <button type="button" class="sec" id="onCopyId" style="padding:6px 10px;margin-inline-start:8px">📋 نسخ الآيدي</button></div>
+ </div>
+ <div id="onMsg" role="status"></div>
+ <div id="onLobby">
+  <div id="onTabs"><button data-tab="play">🎱 الجولات</button><button data-tab="top">🏆 الأبطال</button><button data-tab="acc">👤 حسابي</button><button data-tab="adm" id="onAdmTab" hidden>👑 الإدارة</button></div>
+  <section data-sec="play">
+   <div class="it" id="onHours"></div>
+   <h3>الجولات المتاحة</h3><div id="onRooms"></div>
+   <div class="it"><b>🟢 المتصلون الآن: <span id="onCount">0</span></b><div id="onPeople"></div></div>
+  </section>
+  <section data-sec="top" hidden>
+  <div class="it"><b>🏆 أبطال الدمبلة</b><div><button class="sec" data-per="day">اليوم</button> <button class="sec" data-per="week">الأسبوع</button> <button class="sec" data-per="month">الشهر</button></div><div id="onTop"></div><img id="onCert" alt="شهادة تكريم" style="max-width:100%" hidden></div>  </section>
+  <section data-sec="acc" hidden>
+   <div class="it"><b>🪙 طلب كوينزات من الإدارة</b><input id="onAmt" type="number" inputmode="numeric" min="1" max="1000000" placeholder="اكتب العدد" aria-label="عدد الكوينزات"><button id="onAsk">🙋 إرسال الطلب</button><div id="onWait"></div></div>
+   <div class="it"><b>✏️ الاسم</b><button class="sec" id="onName">غيّر اسمي</button></div>
+   <div class="it"><b>💎 ألماسي: <span id="onDiam">0</span></b><div class="hint">للألقاب فقط: ⭐ 5000 • 🥇 20000 • 👑 50000</div><div class="hint" style="margin:10px 0 5px">سعر التحويل: كل 1000 🪙 = 800 💎</div><label for="onConvAmt" style="display:block;font-weight:700;margin:8px 0 4px">عدد الكوينزات للتحويل</label><input id="onConvAmt" type="number" inputmode="numeric" min="1" step="1" placeholder="اكتب عدد الكوينزات"><div class="hint" id="onConvPreview">ستحصل على 0 💎</div><button id="onConv">💱 تحويل الكوينزات إلى ألماس</button><hr style="border:0;border-top:1px solid #f5c54255;margin:14px 0"><b>📤 إرسال الألماس إلى الإدارة</b><input id="onSendDiamAmt" type="number" inputmode="numeric" min="1" placeholder="عدد الألماسات"><button id="onSendDiam">إرسال طلب الألماس للإدارة</button><div id="onDiamWait" class="hint"></div></div>
+  </section>
+  <section data-sec="adm" hidden><div id="onAdmin" hidden>
+   <div class="it"><b>🎟️ سعر السيت</b><input id="onPrice" type="number" inputmode="numeric" min="1" max="1000000" value="5000" aria-label="سعر السيت"><button id="onNew">➕ افتح جولة جديدة</button></div>
+   <div class="it"><b>⏰ وقت اللعب</b><label class="hint">من<input id="onFrom" type="datetime-local"></label><label class="hint">إلى<input id="onTo" type="datetime-local"></label><button id="onSave">حفظ الوقت</button><button class="sec" id="onClose">🔒 أغلق الآن</button></div>
+   <div class="it"><b>📥 طلبات الكوينزات</b><div id="onAsks"></div></div>
+   <div class="it"><b>🪙 إرسال كوينز مباشرة بالآيدي</b><input id="onGiftId" type="text" inputmode="numeric" maxlength="10" placeholder="آيدي اللاعب (10 أرقام)"><input id="onGiftCoins" type="number" inputmode="numeric" min="1" max="1000000" placeholder="عدد الكوينزات"><button id="onGiftSend">إرسال الكوينزات</button><div id="onGiftStatus" class="hint"></div></div>
+   <div class="it"><b>💎 طلبات إرسال الألماس للإدارة</b><div id="onDiamAsks"></div></div>
+  </div></section>
+ </div>
+ <div id="onRoom" hidden></div>
+ <div id="onChat" class="it" hidden><b>💬 الدردشة</b><div id="onMsgs" style="max-height:220px;overflow-y:auto;text-align:right"></div><input id="onText" maxlength="200" placeholder="اكتب رسالة"><button id="onSend">إرسال</button></div>
+</div></div>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+var outT=null,list=null,STEP=3000,allRooms=[],shown=-1,PRICE=5000,admin=false,db,uid,me,rid,room,people=[],subs=[],roomSub,beat,draw,busy=false;
+var home=$('home').querySelector('.in'),b=document.createElement('button');
+b.textContent='🌐 اللعب أونلاين';home.insertBefore(b,home.children[2]);
+function msg(t){$('onMsg').textContent=t||''}
+function fail(e){msg(e&&e.code==='permission-denied'?'⚠️ أضف قواعد Firestore الخاصة بالأونلاين أولاً.':(e&&e.message)||'تعذّرت العملية، تأكد من الإنترنت.')}
+function P(){return db.collection('players').doc(uid)}
+function R(id){return db.collection('rooms').doc(id)}
+function h(t){return esc(String(t))}
+function sid(u){return u.slice(0,6).toUpperCase()}
+function makeNumericPlayerId(){
+ var a=new Uint32Array(1);
+ if(window.crypto&&crypto.getRandomValues)crypto.getRandomValues(a);else a[0]=Math.floor(Math.random()*4294967295);
+ return String(1000000000+(a[0]%9000000000));
+}
+function ensureNumericPlayerId(){
+ return P().get().then(function(s){
+  if(!s.exists)throw new Error('الحساب غير موجود.');
+  var v=s.data()||{};
+  if(/^\d{10}$/.test(String(v.playerId||'')))return String(v.playerId);
+  var candidate=makeNumericPlayerId(),idRef=db.collection('playerIds').doc(candidate);
+  return db.runTransaction(function(t){
+   return t.get(idRef).then(function(ix){
+    if(ix.exists)throw new Error('ID_COLLISION');
+    t.set(idRef,{uid:uid,createdAt:Date.now()});
+    t.update(P(),{playerId:candidate});
+    return candidate;
+   });
+  }).catch(function(e){if(e&&e.message==='ID_COLLISION')return ensureNumericPlayerId();throw e;});
+ });
+}
+function copyPlayerId(){
+ var value=String(me&&me.playerId||$('onPlayerId').textContent||'').trim();
+ if(!/^\d{10}$/.test(value)){msg('الآيدي غير جاهز، انتظر لحظة.');return}
+ function done(){msg('✅ تم نسخ الآيدي: '+value)}
+ if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(value).then(done).catch(function(){fallbackCopy(value,done)})}
+ else fallbackCopy(value,done);
+}
+function fallbackCopy(value,done){
+ var x=document.createElement('textarea');x.value=value;x.style.position='fixed';x.style.opacity='0';document.body.appendChild(x);x.select();
+ try{if(document.execCommand('copy'))done();else msg('تعذر النسخ تلقائياً، اضغط مطولاً على الآيدي لنسخه.')}catch(e){msg('تعذر النسخ تلقائياً، اضغط مطولاً على الآيدي لنسخه.')}
+ document.body.removeChild(x);
+}
+$('onCopyId').onclick=copyPlayerId;
+function ticket(){var a=[];for(var i=1;i<=90;i++)a.push(i);return shuffle(a).slice(0,15)}
+
+b.onclick=function(){
+ if(!window.firebase||!firebase.apps.length||!firebase.auth().currentUser){winBox('<b>سجّل الدخول بحسابك أولاً وتأكد من الإنترنت.</b>');return}
+ db=firebase.firestore();uid=firebase.auth().currentUser.uid;$('onOv').hidden=false;msg('جارٍ الاتصال…');
+ P().get().then(function(s){
+  if(s.exists){
+   var v=s.data()||{},fix={};
+   if(!v.playerId)fix.playerId='';
+   if(typeof v.coins!=='number')fix.coins=0;
+   if(typeof v.diam!=='number')fix.diam=0;
+   if(Object.keys(fix).length)return P().update(fix);
+   return;
+  }
+  var n=(prompt('اكتب اسمك الذي يظهر للاعبين')||'').trim().slice(0,20)||'لاعب';
+  return P().set({name:n,coins:0,diam:0,playerId:'',seen:Date.now()});
+ }).then(function(){return ensureNumericPlayerId()}).then(function(){
+  admin=uid==='u4Q6EnAoATRBqMu34WdvZPP3qMF2';$('onAdmin').hidden=!admin;$('onAdmTab').hidden=!admin;$('onAsk').parentNode.hidden=admin;tab('play');start();
+ }).catch(fail);
+};
+function stop(){subs.forEach(function(f){f()});subs=[];leave();clearInterval(beat)}
+function start(){
+ stop();msg('');
+ function ping(){P().update({seen:Date.now()}).catch(fail);showPeople()}
+ var fresh=setInterval(function(){if(list){showRooms(list);cleanup()}},2000);subs.push(function(){clearInterval(fresh)});
+ loadTop();var tops=setInterval(loadTop,20000);subs.push(function(){clearInterval(tops)});
+ ping();beat=setInterval(function(){ping();showHours();render()},25000);
+ subs.push(P().onSnapshot(function(s){me=s.data();if(!me)return;$('onDiam').textContent=me.diam||0;$('onCoinsView').textContent=(me.coins||0).toLocaleString('en-US');$('onDiamView').textContent=(me.diam||0).toLocaleString('en-US');$('onPlayerId').textContent=/^\d{10}$/.test(String(me.playerId||''))?me.playerId:'جارٍ إنشاء الآيدي…';$('onWait').textContent=me.ask>0?'⏳ طلبك ('+me.ask+') بانتظار موافقة الإدارة':'';$('onDiamWait').textContent=me.diamAsk>0?'⏳ طلب إرسال '+me.diamAsk+' 💎 بانتظار موافقة الإدارة':'';$('onMe').innerHTML=title(me)+' '+h(me.name)+' — 🪙 <span class="cn">'+(me.coins-held())+'</span>'+(admin?' 👑':'');render()},fail));
+ subs.push(db.collection('players').orderBy('seen','desc').limit(200).onSnapshot(function(q){people=q.docs.map(function(d){var v=d.data();v.id=d.id;return v});showPeople();if(admin){showAsks();showDiamAsks()}},fail));
+ subs.push(db.collection('config').doc('hours').onSnapshot(function(d){hours=d.exists?d.data():{from:0,to:0};showHours();render()},fail));
+ loadTop();
+ subs.push(db.collection('rooms').orderBy('at','desc').limit(20).onSnapshot(showRooms,fail));
+}
+var hours={from:0,to:0};
+function isOpen(){var n=Date.now();return n>=hours.from&&n<hours.to}
+function showHours(){
+ var f=function(v){return new Date(v).toLocaleString('ar',{dateStyle:'short',timeStyle:'short'})};
+ $('onHours').innerHTML=(isOpen()?'🟢 اللعب مفتوح':'🔴 اللعب مغلق')+(hours.to>Date.now()?'<div class="hint">من '+f(hours.from)+' إلى '+f(hours.to)+'</div>':'');
+}
+function setHours(a,b){return db.collection('config').doc('hours').set({from:a,to:b})}
+$('onSave').onclick=function(){
+ var a=new Date($('onFrom').value).getTime(),b=new Date($('onTo').value).getTime();
+ if(!(b>a)){msg('حدد وقت البداية والنهاية بشكل صحيح.');return}
+ setHours(a,b).then(function(){msg('✅ تم حفظ الوقت')}).catch(fail);
+};
+$('onClose').onclick=function(){
+ if(!confirm('إغلاق اللعب؟ الغرف التي لم يبدأ سحبها تُلغى وترجع كوينزاتها.'))return;
+ setHours(0,0).then(function(){return db.collection('rooms').where('state','==','open').get()}).then(function(q){q.docs.forEach(function(d){end(d.id)})}).catch(fail);
+};
+$('onAsk').onclick=function(){
+ var n=Math.floor(+$('onAmt').value);if(!(n>0&&n<=1000000)){msg('اكتب عدداً بين 1 ومليون.');return}
+ P().update({ask:n}).then(function(){msg('✅ وصل طلبك للإدارة')}).catch(fail);
+};
+function showAsks(){
+ $('onAsks').innerHTML=people.filter(function(p){return p.ask>0}).map(function(p){var n=Math.floor(+p.ask);return '<div class="it"><b>'+h(p.name||'لاعب')+'</b><div>🆔 الآيدي: <b>'+h(/^\d{10}$/.test(String(p.playerId||''))?p.playerId:'غير متوفر')+'</b></div><div>يطلب '+n+' 🪙</div><div><button data-u="'+p.id+'" data-n="'+n+'">✅ موافقة</button> <button class="sec" data-u="'+p.id+'">❌ رفض</button></div></div>'}).join('')||'<div class="hint">لا توجد طلبات.</div>';
+}
+$('onAsks').onclick=function(e){
+ var x=e.target.closest('[data-u]');if(!x)return;var q=db.collection('players').doc(x.dataset.u),n=+x.dataset.n||0;
+ db.runTransaction(function(t){return t.get(q).then(function(d){
+  var v=d.data();if(!v.ask)return;
+  if(n&&v.ask!==n)throw new Error('اللاعب غيّر طلبه، راجعه من جديد.');
+  t.update(q,{ask:0,coins:v.coins+n});
+ })}).catch(fail);
+};
+$('onGiftId').addEventListener('input',function(){this.value=this.value.replace(/\D/g,'').slice(0,10)});
+$('onGiftSend').onclick=function(){
+ if(!admin){msg('هذه الخاصية للإدارة فقط.');return}
+ var id=String($('onGiftId').value||'').replace(/\D/g,'');
+ var amount=Math.floor(+$('onGiftCoins').value);
+ if(!/^\d{10}$/.test(id)){msg('اكتب آيدي اللاعب المكوّن من 10 أرقام.');return}
+ if(!(amount>0&&amount<=1000000)){msg('اكتب كمية كوينزات بين 1 ومليون.');return}
+ $('onGiftSend').disabled=true;$('onGiftStatus').textContent='جارٍ البحث عن اللاعب…';
+ db.collection('players').where('playerId','==',id).limit(2).get().then(function(q){
+  if(q.empty)throw new Error('لم يتم العثور على لاعب بهذا الآيدي.');
+  if(q.size!==1)throw new Error('هذا الآيدي غير فريد؛ لا يمكن الإرسال حفاظاً على الرصيد.');
+  var target=q.docs[0].ref,player=q.docs[0].data()||{};
+  if(!confirm('إرسال '+amount+' كوينز إلى '+(player.name||'اللاعب')+'؟ الآيدي: '+id))return false;
+  return db.runTransaction(function(t){return t.get(target).then(function(d){
+   if(!d.exists)throw new Error('حساب اللاعب غير موجود.');
+   var v=d.data()||{};
+   if(String(v.playerId||'')!==id)throw new Error('تغيّر آيدي اللاعب، أعد المحاولة.');
+   t.update(target,{coins:(+v.coins||0)+amount});
+  });}).then(function(){msg('✅ تم إرسال '+amount+' كوينز إلى '+(player.name||'اللاعب')+' بنجاح.');$('onGiftStatus').textContent='تم الإرسال إلى '+(player.name||'اللاعب')+' ('+id+')';$('onGiftId').value='';$('onGiftCoins').value='';});
+ }).catch(function(e){$('onGiftStatus').textContent=(e&&e.message)||'تعذّر الإرسال.';fail(e)}).finally(function(){$('onGiftSend').disabled=false});
+};
+function showDiamAsks(){
+ var host=$('onDiamAsks');if(!host)return;
+ host.innerHTML=people.filter(function(p){return p.diamAsk>0}).map(function(p){
+  return '<div class="it">'+h(p.name)+' يطلب إرسال '+Math.floor(+p.diamAsk)+' 💎 إلى الإدارة <div><button data-du="'+p.id+'" data-dn="'+Math.floor(+p.diamAsk)+'">✅ استلام الألماس</button> <button class="sec" data-du="'+p.id+'" data-dreject="1">❌ رفض</button></div></div>';
+ }).join('')||'<div class="hint">لا توجد طلبات ألماس.</div>';
+}
+$('onDiamAsks').onclick=function(e){
+ if(!admin)return;
+ var x=e.target.closest('[data-du]');if(!x)return;
+ var q=db.collection('players').doc(x.dataset.du),n=+x.dataset.dn||0;
+ db.runTransaction(function(t){return t.get(q).then(function(d){
+  if(!d.exists)throw new Error('حساب اللاعب غير موجود.');
+  var v=d.data(),amount=Math.floor(+v.diamAsk||0);
+  if(!amount)throw new Error('لا يوجد طلب ألماس معلّق.');
+  if(x.dataset.dreject){t.update(q,{diamAsk:0});return}
+  if(amount!==n||(+v.diam||0)<amount)throw new Error('تغيّر الرصيد أو الطلب. حدّث الصفحة وحاول مجدداً.');
+  t.update(q,{diam:v.diam-amount,diamAsk:0});
+  t.update(P(),{diam:firebase.firestore.FieldValue.increment(amount)});
+ })}).then(function(){msg(x.dataset.dreject?'تم رفض طلب الألماس.':'✅ تم استلام الألماس في رصيد الإدارة.')}).catch(fail);
+};
+$('onSendDiam').onclick=function(){
+ var n=Math.floor(+$('onSendDiamAmt').value);
+ if(!(n>0)){msg('اكتب عدد ألماسات صحيحاً.');return}
+ db.runTransaction(function(t){return t.get(P()).then(function(d){
+  var v=d.data();if(!v)throw new Error('تعذّر قراءة الحساب.');
+  if(v.diamAsk>0)throw new Error('لديك طلب ألماس قيد المراجعة بالفعل.');
+  if((+v.diam||0)<n)throw new Error('رصيد الألماس غير كافٍ.');
+  t.update(P(),{diamAsk:n});
+ })}).then(function(){msg('✅ تم إرسال طلب الألماس للإدارة. سيتم خصمه بعد الموافقة.');$('onSendDiamAmt').value=''}).catch(fail);
+};
+var ADMIN='u4Q6EnAoATRBqMu34WdvZPP3qMF2',chatSub=null;
+function title(p){var d=p.diam||0;return d>=50000?'👑':d>=20000?'🥇':d>=5000?'⭐':'👤'}
+var per='day',won=[],top=[],NAMES={day:'اليوم',week:'الأسبوع',month:'الشهر'};
+function since(){
+ var d=new Date();d.setHours(0,0,0,0);
+ if(per==='week')d.setDate(d.getDate()-(d.getDay()+1)%7); /* الأسبوع يبدأ السبت */
+ if(per==='month')d.setDate(1);
+ return d.getTime();
+}
+function showTop(){
+ var c={};won.forEach(function(r){
+  if(!(r.end<=Date.now()))return;
+  var seen={};r.winners.forEach(function(w){if(seen[w.uid])return;seen[w.uid]=1;(c[w.uid]=c[w.uid]||{name:w.name,n:0}).n++});
+ });
+ top=Object.keys(c).map(function(k){return c[k]}).sort(function(a,b){return b.n-a.n}).slice(0,10);
+ $('onTop').innerHTML=top.map(function(x,i){return '<div>'+(['🥇','🥈','🥉'][i]||(i+1))+' '+h(x.name)+' — '+x.n+' فوز '+(admin?'<button class="sec" data-cert="'+i+'">🎖️ شهادة</button>':'')+'</div>'}).join('')||'<div class="hint">لا يوجد فائز بعد.</div>';
+}
+function loadTop(){db.collection('history').where('start','>=',since()).get().then(function(q){won=q.docs.map(function(d){return d.data()});showTop()}).catch(fail)}
+function certificate(x,rank){
+ var c=document.createElement('canvas');c.width=1200;c.height=850;var g=c.getContext('2d');
+ g.fillStyle='#1e1048';g.fillRect(0,0,1200,850);
+ g.strokeStyle='#f5c542';g.lineWidth=14;g.strokeRect(30,30,1140,790);g.lineWidth=3;g.strokeRect(55,55,1090,740);
+ g.textAlign='center';g.direction='rtl';
+ function line(t,y,size,color){g.fillStyle=color;g.font='bold '+size+'px system-ui';g.fillText(t,600,y,1040)}
+ line('🏆 شهادة تكريم 🏆',180,80,'#f5c542');
+ line('تُمنح هذه الشهادة إلى',290,38,'#ffffff');
+ line(x.name,420,96,'#ffffff');
+ line('بطل الدمبلة — المركز '+rank+' لهذا '+NAMES[per],540,48,'#f5c542');
+ line('بعدد '+x.n+' فوز',620,40,'#ffffff');
+ line(new Date().toLocaleDateString('ar-IQ'),740,32,'#cfc4ff');
+ $('onCert').src=c.toDataURL('image/png');$('onCert').hidden=false;$('onCert').scrollIntoView();
+ msg('اضغط مطولاً على الشهادة لحفظها أو إرسالها.');
+}
+$('onLobby').addEventListener('click',function(e){
+ var p=e.target.closest('[data-per]'),c=e.target.closest('[data-cert]');
+ if(p){per=p.dataset.per;won=[];showTop();loadTop()}
+ if(c)certificate(top[+c.dataset.cert],+c.dataset.cert+1);
+});
+function conversionDiamonds(coins){return Math.floor(Math.max(0,coins)*0.8)}
+$('onConvAmt').oninput=function(){
+ var n=Math.floor(+$('onConvAmt').value||0);
+ $('onConvPreview').textContent='ستحصل على '+conversionDiamonds(n).toLocaleString('en-US')+' 💎';
+};
+$('onConv').onclick=function(){
+ var amount=Math.floor(+$('onConvAmt').value||0);
+ if(amount<=0){msg('اكتب عدد الكوينزات التي تريد تحويلها.');return}
+ if(amount%5!==0){msg('اجعل عدد الكوينزات من مضاعفات 5 حتى يكون التحويل مضبوطاً.');return}
+ var diamonds=conversionDiamonds(amount);
+ if(diamonds<=0){msg('المبلغ قليل جداً للتحويل.');return}
+ db.runTransaction(function(t){return t.get(P()).then(function(s){
+  if(!s.exists)throw new Error('الحساب غير موجود.');
+  var v=s.data()||{},coins=Math.floor(+v.coins||0);
+  if(coins<amount)throw new Error('رصيدك لا يكفي. رصيدك الحالي '+coins+' كوينز.');
+  t.update(P(),{coins:coins-amount,diam:(Math.floor(+v.diam||0)+diamonds)});
+ })}).then(function(){
+  msg('✅ تم تحويل '+amount.toLocaleString('en-US')+' 🪙 إلى '+diamonds.toLocaleString('en-US')+' 💎');
+  $('onConvAmt').value='';$('onConvPreview').textContent='ستحصل على 0 💎';
+ }).catch(fail);
+};
+function openChat(id){
+ $('onChat').hidden=false;$('onMsgs').innerHTML='';
+ chatSub=R(id).collection('chat').orderBy('at','desc').limit(30).onSnapshot(function(q){
+  $('onMsgs').innerHTML=q.docs.map(function(d){return d.data()}).reverse().map(function(m){return '<div>'+(m.uid===ADMIN?'👑 ':'')+'<b>'+h(m.name)+':</b> '+h(m.text)+'</div>'}).join('');
+  $('onMsgs').scrollTop=1e6;
+ },fail);
+}
+$('onSend').onclick=function(){
+ var text=$('onText').value.trim();if(!text||!rid)return;$('onText').value='';
+ R(rid).collection('chat').add({uid:uid,name:me.name,text:text.slice(0,200),at:Date.now()}).catch(fail);
+};
+$('onName').onclick=function(){
+ var n=(prompt('اكتب اسمك',me.name)||'').trim().slice(0,20);
+ if(n)P().update({name:n}).then(function(){msg('✅ تغيّر الاسم')}).catch(fail);
+};
+$('onTabs').onclick=function(e){
+ var x=e.target.closest('[data-tab]');if(x)tab(x.dataset.tab);
+};
+function tab(k){
+ msg('');
+ document.querySelectorAll('#onLobby [data-sec]').forEach(function(el){el.hidden=el.dataset.sec!==k});
+ document.querySelectorAll('#onTabs [data-tab]').forEach(function(el){el.classList.toggle('sel',el.dataset.tab===k)});
+ if(k==='top')loadTop();
+}
+function showPeople(){
+ var on=people.filter(function(p){return Date.now()-p.seen<70000});
+ $('onPeople').innerHTML=on.map(function(p){return h(p.name)}).join(' • ')||'لا يوجد أحد حالياً';
+ $('onCount').textContent=on.length;
+}
+/* كل الأجهزة تحسب الأرقام من وقت البداية، فلا يحتاج جهاز الإدارة يبقى مفتوحاً */
+function view(r){
+ if(!r.start||r.state!=='playing')return r;
+ var k=Math.max(0,Math.min(r.order.length,Math.floor((Date.now()-r.start)/STEP)+1));
+ return Object.assign({},r,{drawn:r.order.slice(0,k),state:Date.now()>=r.start+r.order.length*STEP?'done':'playing'});
+}
+/* الجائزة ما تظهر بالرصيد قبل انتهاء السحب */
+function held(){
+ return allRooms.reduce(function(a,r){
+  if(!r.start||view(r).state==='done')return a;
+  return a+Math.floor(r.pot/r.winners.length)*r.winners.filter(function(w){return w.uid===uid}).length;
+ },0);
+}
+function showRooms(q){
+ list=q;
+ allRooms=q.docs.map(function(d){return d.data()});
+ if(me)$('onMe').querySelector('.cn')&&($('onMe').querySelector('.cn').textContent=me.coins-held());
+ var l=q.docs.filter(function(d){var r=view(d.data());return r.state==='open'||r.state==='playing'});
+ $('onRooms').innerHTML=l.map(function(d){var r=view(d.data());return '<button class="sec full" data-id="'+d.id+'">🚪 جولة '+h(r.hostName)+' — السيت '+r.price+' 🪙 — '+(r.state==='open'?'مفتوحة':'بدأ السحب')+'</button>'+(admin?'<button class="sec" data-del="'+d.id+'">🗑️ حذف هذه الجولة</button>':'')}).join('')||'<div class="hint">لا توجد جولة مفتوحة الآن.</div>';
+}
+$('onRooms').onclick=function(e){var k=e.target.closest('[data-del]');if(k){if(admin&&confirm('حذف الجولة؟'))end(k.dataset.del);return}var x=e.target.closest('[data-id]');if(x)enter(x.dataset.id)};
+$('onNew').onclick=function(){
+ if(!admin)return;
+ if(!isOpen()){msg('حدد وقت اللعب واحفظه أولاً.');return}
+ var price=Math.floor(+$('onPrice').value);if(!(price>0&&price<=1000000)){msg('اكتب سعراً بين 1 ومليون.');return}
+ var r=db.collection('rooms').doc();
+ r.set({host:uid,hostName:me.name,price:price,state:'open',pot:0,tickets:[],uids:[],drawn:[],winners:[],at:Date.now()}).then(function(){enter(r.id)}).catch(fail);
+};
+function enter(id){
+ leave();rid=id;$('onLobby').hidden=true;$('onRoom').hidden=false;$('onOv').classList.add('in');$('onOv').scrollTop=0;msg('');
+ roomSub=R(id).onSnapshot(function(s){if(!s.exists){leave();msg('انتهت الجولة وانحذفت.');return}room=s.data();render()},fail);
+ shown=-1;openChat(id);
+ draw=setInterval(function(){
+  if(!room||!room.start)return;
+  var r=view(room),k=r.drawn.length+(r.state==='done'?1:0);
+  if(k===shown)return;
+  var first=shown<0;shown=k;render();
+  if(!first){if(r.state==='done'){speak('مبروك '+r.winners.map(function(w){return w.name}).join(' و '));showMe()}else speak('الرقم '+r.drawn[r.drawn.length-1])}
+ },300);
+}
+function leave(){if(chatSub){chatSub();chatSub=null}$('onChat').hidden=true;clearTimeout(outT);outT=null;if(roomSub)roomSub();roomSub=null;clearInterval(draw);rid=room=null;$('onLobby').hidden=false;$('onRoom').hidden=true;$('onOv').classList.remove('in')}
+function render(){
+ if(!room||!me)return;
+ var r=view(room);
+ /* الجولة المنتهية أو الملغاة تختفي بعد 10 ثوانٍ */
+ if((r.state==='done'||r.state==='cancel')&&!outT)outT=setTimeout(leave,10000);
+ var host=admin,mine=r.tickets.filter(function(t){return t.uid===uid}),last=r.drawn[r.drawn.length-1];
+ var bd='';for(var i=1;i<=90;i++)bd+='<span class="'+(i===last?'now':r.drawn.indexOf(i)>-1?'hit':'')+'">'+i+'</span>';
+ var names={};r.tickets.forEach(function(t){names[t.uid]=names[t.uid]||{name:t.name,n:0};names[t.uid].n++});
+ var x='<h2>🎱 جولة الدمبلة</h2><div class="it">👤 '+h(me.name)+' — رصيدك: '+(me.coins-held())+' 🪙<div>'+({open:'🟢 الشراء مفتوح، بانتظار بدء السحب',playing:'🔴 السحب جارٍ الآن',done:'🏁 انتهت الجولة',cancel:'أُلغيت الجولة'}[r.state])+'</div></div>';
+ x+='<div class="onstage"><div class="onball">'+(last||'?')+'</div>';
+ if(r.state==='done')x+='<div style="font-size:22px;font-weight:900">🎉🏆 مبروك '+r.winners.map(function(w){return h(w.name)}).join(' + ')+'</div>';
+ x+='<div class="onboard">'+bd+'</div><div>🎟️ '+r.tickets.length+' سيت — 💰 '+r.pot+' 🪙</div></div>';
+ if(r.state==='cancel')x+='<div class="it">أُلغيت الجولة ورجعت الكوينز.</div>';
+ if(r.state==='open'&&isOpen())x+='<button data-a="buy">🎟️ اشترِ سيت بـ '+r.price+' 🪙 (رصيدك '+(me.coins-held())+')</button>';
+ if(r.state==='open'&&host)x+='<button data-a="go">▶ ابدأ السحب</button>';
+ if(host)x+='<button class="sec" data-a="cancel">🗑️ حذف الجولة</button>';
+ x+='<div class="it"><b>👥 المشاركون</b>'+(Object.keys(names).map(function(u){return '<div>'+h(names[u].name)+' — '+names[u].n+' سيت</div>'}).join('')||'<div>لا يوجد مشارك بعد</div>')+'</div>';
+ x+=mine.map(function(t){return '<div class="it">سيتك<div class="g">'+t.n.map(function(n){return '<b class="'+(r.drawn.indexOf(n)>-1?'m':'')+'">'+n+'</b>'}).join('')+'</div></div>'}).join('');
+  $('onRoom').innerHTML=x+'<button class="sec" data-a="out">↩ رجوع</button>';
+}
+$('onRoom').onclick=function(e){
+ var x=e.target.closest('[data-a]');if(!x)return;var a=x.dataset.a;
+ if(a==='out'){leave();return}
+ if(a==='go'){if(!room.tickets.length){msg('لازم يُشترى سيت واحد على الأقل.');return}startDraw(rid)}
+ if(a==='cancel'&&confirm('حذف الجولة؟'))R(rid).end(rid);
+ if(a==='buy'&&!busy){
+  busy=true;var id=rid;
+  db.runTransaction(function(t){return Promise.all([t.get(R(id)),t.get(P())]).then(function(s){
+   var r=s[0].data(),p=s[1].data();
+   if(r.state!=='open')throw new Error('بدأ السحب، انتظر الجولة القادمة.');
+   if(p.coins<r.price)throw new Error('كوينزاتك لا تكفي.');
+   if(r.tickets.length>=200)throw new Error('امتلأت الغرفة.');
+   t.update(P(),{coins:p.coins-r.price});
+   t.update(R(id),{tickets:r.tickets.concat({uid:uid,name:p.name,n:ticket()}),pot:r.pot+r.price,uids:firebase.firestore.FieldValue.arrayUnion(uid)});
+  })}).then(function(){msg('✅ اشتريت سيت')}).catch(fail).then(function(){busy=false});
+ }
+};
+/* الإدارة تضغط مرة واحدة: ينحفظ ترتيب السحب والفائز وتنضاف الجائزة */
+function startDraw(id){
+ db.runTransaction(function(t){return t.get(R(id)).then(function(s){
+  var r=s.data();if(r.state!=='open'||!r.tickets.length)return;
+  var all=[];for(var i=1;i<=90;i++)all.push(i);shuffle(all);
+  var end=function(k){return Math.max.apply(null,k.n.map(function(v){return all.indexOf(v)}))};
+  var min=Math.min.apply(null,r.tickets.map(end)),w=r.tickets.filter(function(k){return end(k)===min});
+  t.update(R(id),{state:'playing',order:all.slice(0,min+1),start:Date.now(),winners:w.map(function(k){return{uid:k.uid,name:k.name}})});
+  pay(t,w,Math.floor(r.pot/w.length));
+  t.set(db.collection('history').doc(id),hist({start:Date.now(),order:all.slice(0,min+1),winners:w.map(function(k){return{uid:k.uid,name:k.name}})}));
+  w.map(function(k){return k.uid}).filter(function(u,i,a){return a.indexOf(u)===i}).forEach(function(u){t.update(db.collection('players').doc(u),{wins:firebase.firestore.FieldValue.increment(1)})});
+ })}).catch(fail);
+}
+function showMe(){var c=$('onMe').querySelector('.cn');if(c&&me)c.textContent=me.coins-held()}
+function pay(t,list,each){
+ var sum={};list.forEach(function(k){sum[k.uid]=(sum[k.uid]||0)+each});
+ Object.keys(sum).forEach(function(u){t.update(db.collection('players').doc(u),{coins:firebase.firestore.FieldValue.increment(sum[u])})});
+}
+function hist(r){return{start:r.start,end:r.start+r.order.length*STEP,winners:r.winners}}
+/* جهاز الإدارة يحذف الجولة المنتهية بعد دقيقة، وقائمة الفائزين تبقى للترتيب */
+var removing={};
+function cleanup(){
+ if(!admin||!list)return;
+ list.docs.forEach(function(d){
+  var o=d.data();
+  /* جولة عالقة من النسخة القديمة: ترجع كوينزاتها وتنحذف وحدها */
+  if(o.state==='playing'&&!o.start){if(!removing[d.id]){removing[d.id]=1;end(d.id)}return}
+  var r=d.data(),over=r.state==='cancel'||(r.state==='done'&&!r.start)||(r.start&&Date.now()>r.start+r.order.length*STEP+60000);
+  if(!over||removing[d.id])return;removing[d.id]=1;
+  R(d.id).collection('chat').get().then(function(q){
+   var b=db.batch();q.docs.forEach(function(m){b.delete(m.ref)});
+   if(r.start)b.set(db.collection('history').doc(d.id),hist(r));
+   b.delete(R(d.id));return b.commit();
+  }).catch(function(e){delete removing[d.id];fail(e)});
+ });
+}
+/* حذف الجولة: ترجع الكوينزات إذا ما بدأ السحب */
+function end(id){
+ db.runTransaction(function(t){return t.get(R(id)).then(function(s){
+  if(!s.exists)return;var r=s.data();
+  if(r.start)t.set(db.collection('history').doc(id),hist(r));
+  else if(r.state==='open'||r.state==='playing')pay(t,r.tickets,r.price);
+  t.delete(R(id));
+ })}).then(function(){msg('🗑️ انحذفت الجولة')}).catch(fail);
+}
+$('onBack').onclick=function(){stop();$('onOv').hidden=true};
+window.firebase&&firebase.apps.length&&firebase.auth().onAuthStateChanged(function(u){if(!u){stop();$('onOv').hidden=true}});
+})();
+</script>
+</body>
+</html>
