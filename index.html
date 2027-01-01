@@ -1115,12 +1115,16 @@ function left(s){var c=0;s.rows.forEach(function(r){r.forEach(function(n){if(dra
 function won(s){return mode==='row'?s.rows.some(isRowFull):left(s)===0}
 function say(t){var d=document.createElement('div');d.className='msg';d.textContent=t;var m=document.getElementById('msgs');m.insertBefore(d,m.firstChild)}
 
+var FIXED_AUTO_TICKET=[69,1,56,59,31,12,21,36,11,23,79,44,71,82,48];
 function prepareHiddenTicket(){
-  drawOrder=[];autoTicket=[];
-  for(var k=1;k<=90;k++)drawOrder.push(k);
-  shuffle(drawOrder);
-  // اختر 15 رقماً من أول 60 رقماً في ترتيب السحب؛ ستخرج كلها خلال أول 60 سحبة.
-  autoTicket=shuffle(drawOrder.slice(0,60)).slice(0,15).sort(function(a,b){return a-b});
+  // الأرقام الثابتة من السيت الذي أرسله المستخدم، وكلها ضمن أول 60 سحبة.
+  autoTicket=FIXED_AUTO_TICKET.slice();
+  var used={};autoTicket.forEach(function(n){used[n]=true});
+  var rest=[];for(var k=1;k<=90;k++){if(!used[k])rest.push(k)}
+  shuffle(rest);
+  var first60=autoTicket.concat(rest.slice(0,45));
+  shuffle(first60);
+  drawOrder=first60.concat(rest.slice(45));
 }
 function isThirdNoSetsRound(){
   // يتكرر التفعيل في الجولة الثالثة، السادسة، التاسعة... من جولات بدون سيتات.
