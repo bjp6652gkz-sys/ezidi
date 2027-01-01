@@ -53,7 +53,7 @@ background:radial-gradient(circle at 32% 26%,hsl(var(--h) 95% 78%),hsl(var(--h) 
 .board .ball::after{display:none}
 .board .ball.on{color:#2a1f3d;background:radial-gradient(circle at 32% 26%,hsl(var(--h) 95% 78%),hsl(var(--h) 85% 52%) 60%,hsl(var(--h) 85% 36%));box-shadow:0 2px 4px rgba(0,0,0,.25)}
 .msg{background:linear-gradient(90deg,rgba(124,58,237,.15),rgba(236,72,153,.15));border-radius:12px;padding:10px;margin-top:8px;font-weight:700;text-align:center}
-.set{--c1:#7c3aed;--c2:#ec4899;border-radius:16px;margin-bottom:12px;overflow:hidden;background:var(--card);border:2px solid var(--c1)}
+.auto-ticket{display:none;border:3px solid #7c3aed;border-radius:18px;background:#fff;margin:0 0 14px;overflow:hidden;box-shadow:0 5px 18px rgba(124,58,237,.18)}.auto-ticket.show{display:block}.auto-ticket .at-head{background:linear-gradient(110deg,#7c3aed,#5b21b6);color:#fff;text-align:center;padding:10px;font-weight:900;font-size:22px}.auto-ticket .at-sub{font-size:13px;font-weight:600;opacity:.9}.auto-ticket .at-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;padding:14px;direction:ltr}.auto-ticket .at-grid span{aspect-ratio:1;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#21183b;font-weight:900;font-size:clamp(20px,5vw,30px);background:radial-gradient(circle at 32% 26%,hsl(var(--h) 95% 82%),hsl(var(--h) 85% 52%) 60%,hsl(var(--h) 85% 36%));box-shadow:0 3px 7px #0003}.set{--c1:#7c3aed;--c2:#ec4899;border-radius:16px;margin-bottom:12px;overflow:hidden;background:var(--card);border:2px solid var(--c1)}
 .set.win{box-shadow:0 0 0 4px #facc15,0 8px 22px rgba(250,204,21,.5)}
 .sh{display:flex;justify-content:space-between;align-items:center;padding:9px 12px;color:#fff;font-weight:700;background:linear-gradient(90deg,var(--c1),var(--c2))}
 .sh small{opacity:.9;font-weight:500}
@@ -125,6 +125,7 @@ body.ns .menuBtn.l,body.ns #setsBtn,body.ns #modeLbl,body.ns #totalLbl,body.ns #
   <div id="msgs"></div>
 </div>
 
+<div class="auto-ticket" id="autoTicket"><div class="at-head">🎟️ سيت الجولة الثالثة<div class="at-sub">هذه الأرقام موجودة ضمن أول 60 رقم يتم سحبها</div></div><div class="at-grid" id="autoTicketGrid"></div></div>
 <div class="box" id="boardBox"><div class="board" id="board"></div></div>
 
 <div class="home show" id="home"><div class="in">
@@ -1069,7 +1070,7 @@ button.alt{background:transparent;color:var(--accent);border:1px solid var(--acc
 </html>
 </script>
 <script>
-var sets=[],drawn=[],serial=0,rowDone=false,finished=false,timer=null,mode='full',snd=true,secs=7,cd=7,price=0,noSets=false;
+var sets=[],drawn=[],serial=0,rowDone=false,finished=false,timer=null,mode='full',snd=true,secs=7,cd=7,price=0,noSets=false,drawOrder=[],autoTicket=[];
 var HUES=[0,28,48,130,172,210,240,275,320];
 var PAL=[['#7c3aed','#ec4899'],['#0ea5e9','#22c55e'],['#f97316','#ef4444'],['#14b8a6','#3b82f6'],['#eab308','#f97316'],['#d946ef','#6366f1']];
 function hue(n){return HUES[Math.min(8,Math.floor(n/10))]}
@@ -1116,16 +1117,24 @@ function say(t){var d=document.createElement('div');d.className='msg';d.textCont
 
 function chooseMode(ns){
   noSets=ns;document.body.classList.toggle('ns',ns);
+  drawOrder=[];autoTicket=[];
+  if(ns){
+    var previous=getRounds().filter(function(r){return r.noSets;}).length;
+    if(previous===2){
+      drawOrder=[];for(var k=1;k<=90;k++)drawOrder.push(k);shuffle(drawOrder);
+      autoTicket=shuffle(drawOrder.slice(0,60).slice()).slice(0,15).sort(function(a,b){return a-b});
+    }
+  }
   document.getElementById('home').classList.remove('show');
   document.getElementById('cnt').textContent=ns?'اضغط سحب رقم للبدء':'أضف السيتات من 🎟️ ثم ابدأ السحب';
-  render();
+  render();saveGame();
 }
 function goHome(){var go=function(){doReset();document.getElementById('home').classList.add('show')};if(drawn.length||sets.length)askConfirm('بترجع للرئيسية. الجولة الحالية تنحفظ في الجولات السابقة. تكمل؟',go);else go()}
 function draw(){
   if(finished){if(drawn.length>=90)return;continueGame(true)}
   if(!noSets&&!sets.length){say('أضف سيتاً واحداً على الأقل أولاً');stopAuto();return}
   if(drawn.length>=90){stopAuto();return}
-  var n;do{n=1+rnd(90)}while(drawn.indexOf(n)>-1);
+  var n;if(drawOrder.length){n=drawOrder[drawn.length]}else{do{n=1+rnd(90)}while(drawn.indexOf(n)>-1);}
   drawn.push(n);
   var c=document.getElementById('cur');
   c.className='ball big';c.style.setProperty('--h',hue(n));c.innerHTML='<i>'+n+'</i>';
@@ -1226,7 +1235,7 @@ function resetGame(){
 }
 function doReset(){
   lastRound=null;roundId=null;winTxt='';winLog=[];wonIds=[];clearGame();stopAuto();drawn=[];rowDone=false;finished=false;
-  sets=[];serial=0;
+  sets=[];serial=0;drawOrder=[];autoTicket=[];
   var c=document.getElementById('cur');c.className='ball big empty';c.innerHTML='<i>–</i>';
   document.getElementById('cnt').textContent=noSets?'اضغط سحب رقم للبدء':'أضف السيتات من 🎟️ ثم ابدأ السحب';
   document.getElementById('msgs').innerHTML='';
@@ -1236,6 +1245,8 @@ function doReset(){
 }
 
 function render(){
+  var at=document.getElementById('autoTicket'),ag=document.getElementById('autoTicketGrid');
+  if(at&&ag){at.classList.toggle('show',!!(noSets&&autoTicket.length===15));ag.innerHTML=autoTicket.map(function(n){return '<span style="--h:'+hue(n)+'">'+n+'</span>'}).join('')}
   var b='';
   for(var i=1;i<=90;i++)b+='<div class="ball'+(drawn.indexOf(i)>-1?' on':'')+'" style="--h:'+hue(i)+'">'+i+'</div>';
   document.getElementById('board').innerHTML=b;
@@ -1410,7 +1421,7 @@ function cloudInit(){
 }
 
 function bkExport(){
-  var g={drawn:drawn,sets:sets,serial:serial,mode:mode,price:price,secs:secs,noSets:noSets,rowDone:rowDone,finished:finished,rid:roundId,win:winTxt,wl:winLog,wi:wonIds,ts:Date.now()};
+  var g={drawn:drawn,sets:sets,serial:serial,mode:mode,price:price,secs:secs,noSets:noSets,drawOrder:drawOrder,autoTicket:autoTicket,rowDone:rowDone,finished:finished,rid:roundId,win:winTxt,wl:winLog,wi:wonIds,ts:Date.now()};
   var o={app:'dmbla',v:1,game:(drawn.length||sets.length)?g:null,rounds:getRounds(),prefs:{t:curTheme<BUILTIN?curTheme:0,v:venue}};
   var d=new Date(),fn='dumbla-'+d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()+'.json';
   try{var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o)],{type:'application/json'}));a.download=fn;document.body.appendChild(a);a.click();a.remove()}catch(e){}
@@ -1441,7 +1452,7 @@ function upsertRound(){
   var list=getRounds(),i=-1,n=1;
   if(!roundId)roundId=Date.now();
   list.forEach(function(x,k){if(x.id===roundId)i=k;if((x.n||0)>=n)n=(x.n||0)+1});
-  var r={id:roundId,n:i>-1?list[i].n:n,drawn:drawn.slice(),sets:sets,mode:mode,price:price,secs:secs,noSets:noSets,rowDone:rowDone,finished:finished,win:winTxt,wl:winLog,wi:wonIds};
+  var r={id:roundId,n:i>-1?list[i].n:n,drawn:drawn.slice(),sets:sets,mode:mode,price:price,secs:secs,noSets:noSets,drawOrder:drawOrder,autoTicket:autoTicket,rowDone:rowDone,finished:finished,win:winTxt,wl:winLog,wi:wonIds};
   lastRound=r;
   if(i>-1)list[i]=r;else list.push(r);
   if(list.length>30)list=list.slice(-30);
@@ -1449,7 +1460,7 @@ function upsertRound(){
 }
 var lastGS='',touched=false,lastRound=null;
 function saveGame(){
-  var g={drawn:drawn,sets:sets,serial:serial,mode:mode,price:price,secs:secs,noSets:noSets,rowDone:rowDone,finished:finished,rid:roundId,win:winTxt,wl:winLog,wi:wonIds};
+  var g={drawn:drawn,sets:sets,serial:serial,mode:mode,price:price,secs:secs,noSets:noSets,drawOrder:drawOrder,autoTicket:autoTicket,rowDone:rowDone,finished:finished,rid:roundId,win:winTxt,wl:winLog,wi:wonIds};
   var gs=JSON.stringify(g);if(gs===lastGS)return;
   lastGS=gs;touched=true;g.ts=Date.now();
   try{upsertRound()}catch(e){}
@@ -1459,7 +1470,7 @@ function saveGame(){
 function clearGame(){lastGS='';CL.g={ts:Date.now(),empty:1};cloudSchedule();try{localStorage.removeItem(GK)}catch(e){}}
 function applyState(g,note){
   drawn=g.drawn||[];sets=g.sets||[];serial=g.serial||sets.length;mode=g.mode||'full';price=g.price||0;
-  secs=g.secs||7;cd=secs;noSets=!!g.noSets;rowDone=!!g.rowDone;finished=!!g.finished;
+  secs=g.secs||7;cd=secs;noSets=!!g.noSets;drawOrder=g.drawOrder||[];autoTicket=g.autoTicket||[];rowDone=!!g.rowDone;finished=!!g.finished;
   roundId=g.rid||g.id||null;winLog=g.wl||(g.win?[g.win]:[]);wonIds=g.wi||[];setWinTxt();
   document.body.classList.toggle('ns',noSets);
   document.getElementById('home').classList.remove('show');
