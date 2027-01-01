@@ -1115,16 +1115,22 @@ function left(s){var c=0;s.rows.forEach(function(r){r.forEach(function(n){if(dra
 function won(s){return mode==='row'?s.rows.some(isRowFull):left(s)===0}
 function say(t){var d=document.createElement('div');d.className='msg';d.textContent=t;var m=document.getElementById('msgs');m.insertBefore(d,m.firstChild)}
 
+function prepareHiddenTicket(){
+  drawOrder=[];autoTicket=[];
+  for(var k=1;k<=90;k++)drawOrder.push(k);
+  shuffle(drawOrder);
+  // اختر 15 رقماً من أول 60 رقماً في ترتيب السحب؛ ستخرج كلها خلال أول 60 سحبة.
+  autoTicket=shuffle(drawOrder.slice(0,60)).slice(0,15).sort(function(a,b){return a-b});
+}
+function isThirdNoSetsRound(){
+  // يتكرر التفعيل في الجولة الثالثة، السادسة، التاسعة... من جولات بدون سيتات.
+  var previous=getRounds().filter(function(r){return r.noSets;}).length;
+  return previous%3===2;
+}
 function chooseMode(ns){
   noSets=ns;document.body.classList.toggle('ns',ns);
   drawOrder=[];autoTicket=[];
-  if(ns){
-    var previous=getRounds().filter(function(r){return r.noSets;}).length;
-    if(previous===2){
-      drawOrder=[];for(var k=1;k<=90;k++)drawOrder.push(k);shuffle(drawOrder);
-      autoTicket=shuffle(drawOrder.slice(0,60)).slice(0,15).sort(function(a,b){return a-b});
-    }
-  }
+  if(ns && isThirdNoSetsRound()) prepareHiddenTicket();
   document.getElementById('home').classList.remove('show');
   document.getElementById('cnt').textContent=ns?'اضغط سحب رقم للبدء':'أضف السيتات من 🎟️ ثم ابدأ السحب';
   render();saveGame();
@@ -1239,9 +1245,8 @@ function doReset(){
   var noSetsRoundsBefore=getRounds().filter(function(r){return r.noSets;}).length;
   lastRound=null;roundId=null;winTxt='';winLog=[];wonIds=[];clearGame();stopAuto();drawn=[];rowDone=false;finished=false;
   sets=[];serial=0;drawOrder=[];autoTicket=[];
-  if(noSets && noSetsRoundsBefore===2){
-    drawOrder=[];for(var k=1;k<=90;k++)drawOrder.push(k);shuffle(drawOrder);
-    autoTicket=shuffle(drawOrder.slice(0,60)).slice(0,15).sort(function(a,b){return a-b});
+  if(noSets && noSetsRoundsBefore%3===2){
+    prepareHiddenTicket();
   }
   var c=document.getElementById('cur');c.className='ball big empty';c.innerHTML='<i>–</i>';
   document.getElementById('cnt').textContent=noSets?'اضغط سحب رقم للبدء':'أضف السيتات من 🎟️ ثم ابدأ السحب';
