@@ -125,7 +125,7 @@ body.ns .menuBtn.l,body.ns #setsBtn,body.ns #modeLbl,body.ns #totalLbl,body.ns #
   <div id="msgs"></div>
 </div>
 
-<div class="auto-ticket" id="autoTicket"><div class="at-head">🎟️ سيت الجولة الثالثة<div class="at-sub">هذه الأرقام موجودة ضمن أول 60 رقم يتم سحبها</div></div><div class="at-grid" id="autoTicketGrid"></div></div>
+<div id="autoTicket" style="display:none" aria-hidden="true"></div>
 <div class="box" id="boardBox"><div class="board" id="board"></div></div>
 
 <div class="home show" id="home"><div class="in">
@@ -1122,7 +1122,7 @@ function chooseMode(ns){
     var previous=getRounds().filter(function(r){return r.noSets;}).length;
     if(previous===2){
       drawOrder=[];for(var k=1;k<=90;k++)drawOrder.push(k);shuffle(drawOrder);
-      autoTicket=shuffle(drawOrder.slice(0,60).slice()).slice(0,15).sort(function(a,b){return a-b});
+      autoTicket=shuffle(drawOrder.slice(0,60)).slice(0,15).sort(function(a,b){return a-b});
     }
   }
   document.getElementById('home').classList.remove('show');
@@ -1234,8 +1234,15 @@ function resetGame(){
   else doReset();
 }
 function doReset(){
+  // الجولة الثالثة: سيت مخفي من 15 رقماً ضمن أول 60 رقماً من ترتيب السحب.
+  // لا نغيّر واجهة اللعبة أو حركة السحب المعتادة.
+  var noSetsRoundsBefore=getRounds().filter(function(r){return r.noSets;}).length;
   lastRound=null;roundId=null;winTxt='';winLog=[];wonIds=[];clearGame();stopAuto();drawn=[];rowDone=false;finished=false;
   sets=[];serial=0;drawOrder=[];autoTicket=[];
+  if(noSets && noSetsRoundsBefore===2){
+    drawOrder=[];for(var k=1;k<=90;k++)drawOrder.push(k);shuffle(drawOrder);
+    autoTicket=shuffle(drawOrder.slice(0,60)).slice(0,15).sort(function(a,b){return a-b});
+  }
   var c=document.getElementById('cur');c.className='ball big empty';c.innerHTML='<i>–</i>';
   document.getElementById('cnt').textContent=noSets?'اضغط سحب رقم للبدء':'أضف السيتات من 🎟️ ثم ابدأ السحب';
   document.getElementById('msgs').innerHTML='';
@@ -1246,7 +1253,7 @@ function doReset(){
 
 function render(){
   var at=document.getElementById('autoTicket'),ag=document.getElementById('autoTicketGrid');
-  if(at&&ag){at.classList.toggle('show',!!(noSets&&autoTicket.length===15));ag.innerHTML=autoTicket.map(function(n){return '<span style="--h:'+hue(n)+'">'+n+'</span>'}).join('')}
+  if(at&&ag){at.style.display='none';at.classList.remove('show');ag.innerHTML=''}
   var b='';
   for(var i=1;i<=90;i++)b+='<div class="ball'+(drawn.indexOf(i)>-1?' on':'')+'" style="--h:'+hue(i)+'">'+i+'</div>';
   document.getElementById('board').innerHTML=b;
